@@ -59,25 +59,12 @@
     const r = viewer.getBoundingClientRect();
     if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) viewer.close();
   };
-  const next = $('next'), menu = $('menu'), nav = $('nav');
+  const next = el('div'), menu = $('menu'), nav = $('nav');
   menu.hidden = false;
   function setMenu(open) {menu.setAttribute('aria-expanded',String(open))}
   menu.onclick = () => setMenu(menu.getAttribute('aria-expanded') !== 'true');
   document.addEventListener('click',e=>{if (!menu.contains(e.target)) setMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && menu.getAttribute('aria-expanded')==='true'){setMenu(false);menu.focus()}});
-  const anchors = [...nav.children], sections = anchors.map(a => $(a.hash.slice(1)));
-  function markSection() {
-    const windowBottom = Math.round(window.scrollY + window.innerHeight);
-    let at = 0;
-    sections.forEach((s,i)=>{ if(s.getBoundingClientRect().top<=Math.min(190,window.innerHeight/3))at=i; });
-    if(windowBottom >= document.documentElement.scrollHeight-3) at = anchors.length-1;
-    anchors.forEach((a,i)=>{
-      if(i===at){if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','location')}
-      else a.removeAttribute('aria-current');
-    });
-  }
-  window.addEventListener('scroll',markSection,{passive:true});
-  window.addEventListener('resize',markSection);
   const parseVideo = value => window.ClubVideo?.parse(value) || null;
   const sessions = (Array.isArray(window.IE_SESSIONS)?window.IE_SESSIONS:[])
     .filter(s=>s && /^[a-z0-9-]+$/.test(s.id) && (s.speaker || s.title))
@@ -173,9 +160,34 @@
     } else attend.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
     article.append(photo,info,attend);next.append(article);
   }
-  if(upcoming.length!==1){$('session-title').textContent='Upcoming sessions';$('next-link').textContent='Sessions'}
-  upcoming.forEach(renderTalk);
-  if(!upcoming.length)next.append(el('p','','Follow the club on Telegram for the next announcement.'),action('Join on Telegram','https://t.me/IE_Jornal_Club','telegram'));
+  if(upcoming.length){
+    const schedule = el('section','wrap block'), heading=el('div','heading');
+    const title=el('h2','', 'Sessions');
+    schedule.id='sessions';
+    title.id='session-title';
+    schedule.setAttribute('aria-labelledby',title.id);
+    next.id='next';
+    heading.append(title,el('i'));
+    schedule.append(heading,next);
+    $('about').before(schedule);
+    const link=el('a','','Sessions');
+    link.href='#sessions';
+    nav.firstElementChild.after(link);
+    upcoming.forEach(renderTalk);
+  }
+  const anchors = [...nav.children], sections = anchors.map(a => $(a.hash.slice(1)));
+  function markSection() {
+    const windowBottom = Math.round(window.scrollY + window.innerHeight);
+    let at = 0;
+    sections.forEach((s,i)=>{ if(s.getBoundingClientRect().top<=Math.min(190,window.innerHeight/3))at=i; });
+    if(windowBottom >= document.documentElement.scrollHeight-3) at = anchors.length-1;
+    anchors.forEach((a,i)=>{
+      if(i===at){if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','location')}
+      else a.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll',markSection,{passive:true});
+  window.addEventListener('resize',markSection);
   function card(s) {
     const item=el('article','card');
     item.id='session-'+s.id;

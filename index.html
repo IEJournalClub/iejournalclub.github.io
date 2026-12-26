@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IE Journal Club · Sharif University of Technology</title>
-  <meta name="description" content="Join Sharif’s Industrial Engineering Journal Club for research talks, paper discussions and hands-on workshops. Find upcoming sessions, posters, videos and reading materials.">
+  <meta name="description" content="Join Sharif’s Industrial Engineering Journal Club for research talks, paper discussions and hands-on workshops. Explore our calendar and video archive.">
   <meta name="theme-color" content="#06162e">
   <meta property="og:title" content="IE Journal Club · Sharif University of Technology">
-  <meta property="og:description" content="Meet guest researchers, discuss papers and reproduce results. Find the next session and browse the video archive.">
+  <meta property="og:description" content="Meet guest researchers, discuss papers and reproduce results. Explore our calendar and video archive.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://iejournalclub.github.io/banner.png">
   <meta property="og:url" content="https://iejournalclub.github.io/">
   <link rel="icon" href="club.webp">
   <link rel="preload" href="Fraunces_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="sessions.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="sessions.js?v=2"></script>
   <script defer src="recording.js"></script>
-  <script defer src="club.js"></script>
+  <script defer src="club.js?v=2"></script>
 </head>
 <body>
 <a href="#content" class="skip">Skip to content</a>
@@ -47,9 +47,8 @@
     <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav" hidden><span></span><span></span><span></span></button>
     <nav id="nav" aria-label="Main">
       <a href="#home" aria-current="location">Home</a>
-      <a href="#sessions">Sessions</a>
-      <a href="#recordings">Recordings</a>
       <a href="#about">About</a>
+      <a href="#recordings">Recordings</a>
       <a href="#contact">Contact</a>
     </nav>
     <a class="btn join" href="https://t.me/IE_Jornal_Club" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-telegram"/></svg>Join on Telegram</a>
@@ -63,45 +62,11 @@
         <h1 id="title">IE Journal <em>Club</em></h1>
         <p class="lead">Explore industrial engineering research through paper discussions, guest talks and hands‑on workshops.</p>
         <div class="actions">
-          <a class="btn mint" href="#sessions"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span id="next-link">Next session</span></a>
+          <a class="btn mint" href="https://calendar.google.com/calendar/embed?src=10eb41a77f34f2749855fe1f93c3d34d9043ee59370f0a56360593e4792b5ede%40group.calendar.google.com&amp;ctz=Asia%2FTehran" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Club calendar</a>
           <a class="btn ghost" href="#recordings"><svg aria-hidden="true"><use href="#i-play"/></svg>Recordings</a>
         </div>
       </div>
       <div class="weave" aria-hidden="true"><img src="weave.svg" width="720" height="621" alt="" fetchpriority="high"></div>
-    </div>
-  </section>
-  <section id="sessions" class="wrap block" aria-labelledby="session-title">
-    <div class="heading">
-      <h2 id="session-title">Upcoming session</h2><i></i>
-      <a href="https://calendar.google.com/calendar/embed?src=10eb41a77f34f2749855fe1f93c3d34d9043ee59370f0a56360593e4792b5ede%40group.calendar.google.com&amp;ctz=Asia%2FTehran" class="link calendar" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Club calendar</a>
-    </div>
-    <div id="next"></div>
-    <noscript><p>Our next guest is Erfan Amani Bani of London Business School. The talk title, date and venue will be announced soon.</p>
-      <a class="link" href="https://forms.gle/4riBddNGD9YYXeNR9">Pre-register</a> · <a class="link" href="poster-amani.png">View poster</a></noscript>
-  </section>
-  <section id="recordings" aria-labelledby="archive-title">
-    <div class="wrap block">
-      <div class="heading">
-        <h2 id="archive-title">Session recordings</h2><i></i>
-        <a class="link" href="https://www.youtube.com/@IEJournalClub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-youtube"/></svg>YouTube<span class="wide"> channel</span></a>
-      </div>
-      <div id="first-film">
-        <img src="book.webp" width="1150" height="698" alt="" loading="lazy">
-        <div>
-          <p class="eyebrow"><span class="stem"></span>Video archive</p>
-          <h3>After the discussion</h3>
-          <p>Our first recording will appear here after the session. Follow the club on YouTube to hear when it’s available.</p>
-          <a class="btn mint" href="https://www.youtube.com/@IEJournalClub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-youtube"/></svg>Visit YouTube</a>
-        </div>
-      </div>
-      <div id="library" hidden>
-        <div id="filters">
-          <div class="types" role="group" aria-label="Filter past sessions"></div>
-          <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="query" placeholder="Search talks or speakers" aria-label="Search talks or speakers"></label>
-        </div>
-        <div id="results" class="cards"></div>
-        <p id="no-results" role="status" hidden>No matching sessions. <button class="link" type="button" id="clear">Clear search and filters</button></p>
-      </div>
     </div>
   </section>
   <section id="about" class="wrap block" aria-labelledby="about-title">
@@ -115,13 +80,37 @@
       <article><svg aria-hidden="true"><use href="#i-code"/></svg><h3>Replication workshops</h3><p>We implement an algorithm, compare our results with the paper and investigate why they might differ.</p></article>
     </div>
   </section>
+  <section id="recordings" aria-labelledby="archive-title">
+    <div class="wrap block">
+      <div class="heading">
+        <h2 id="archive-title">Session recordings</h2><i></i>
+        <a class="link" href="https://www.youtube.com/@IEJournalClub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-youtube"/></svg>YouTube<span class="wide"> channel</span></a>
+      </div>
+      <div id="first-film">
+        <img src="book.webp" width="1150" height="698" alt="" loading="lazy">
+        <div>
+          <p class="eyebrow"><span class="stem"></span>Video archive</p>
+          <h3>After the discussion</h3>
+          <p>Watch recordings of our talks and workshops here. Subscribe on YouTube to hear when we publish a new video.</p>
+          <a class="btn mint" href="https://www.youtube.com/@IEJournalClub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-youtube"/></svg>Visit YouTube</a>
+        </div>
+      </div>
+      <div id="library" hidden>
+        <div id="filters">
+          <div class="types" role="group" aria-label="Filter past sessions"></div>
+          <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="query" placeholder="Search talks or speakers" aria-label="Search talks or speakers"></label>
+        </div>
+        <div id="results" class="cards"></div>
+        <p id="no-results" role="status" hidden>No matching sessions. <button class="link" type="button" id="clear">Clear search and filters</button></p>
+      </div>
+    </div>
+  </section>
 </main>
 <footer id="contact"><div class="wrap">
   <div class="footer-main">
     <div><h2>IE Journal <em>Club</em></h2><p>Department of Industrial Engineering<br>Sharif University of Technology</p></div>
     <div><h3>Contact &amp; collaboration</h3>
       <a href="mailto:iejournalclub.sut@gmail.com"><svg aria-hidden="true"><use href="#i-mail"/></svg>iejournalclub.sut@gmail.com</a>
-      <a href="https://t.me/Nazighz"><svg aria-hidden="true"><use href="#i-telegram"/></svg>@Nazighz</a>
     </div>
     <div><h3>Stay connected</h3>
       <a href="https://t.me/IE_Jornal_Club"><svg aria-hidden="true"><use href="#i-telegram"/></svg>Telegram</a>
