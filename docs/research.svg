@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Guest talk">
+  <title>Guest talk</title>
+  <rect x=".5" y=".5" width="35" height="35" rx="10" fill="#081B36" stroke="#284666"/>
+  <g transform="translate(7 7) scale(.91667)" fill="none" stroke="#91F4D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.7 7.3-3.1 6.3-6.3 3.1 3.1-6.3Z"/><circle cx="12" cy="12" r=".65" stroke="#C8FA69"/></g>
+</svg>

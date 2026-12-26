@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="121" height="36" viewBox="0 0 121 36" role="img" aria-label="Telegram">
+  <title>Telegram</title>
+  <rect x=".5" y=".5" width="120" height="35" rx="18" fill="#081B36" stroke="#284666"/>
+  <g transform="translate(14 8.5) scale(.79167)" fill="none" stroke="#91F4D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="#91F4D6" stroke="none" d="M21.87 3.93c.2-1.1-.65-1.65-1.52-1.3L2.58 9.55c-1.36.55-1.35 1.37-.25 1.75l4.67 1.46 10.77-6.82c.49-.31.96-.13.59.19l-8.74 7.9-.33 4.65c.49 0 .71-.2.99-.47l2.26-2.18 4.73 3.51c.87.49 1.49.23 1.72-.8z"/></g>
+  <text x="73" y="22.9" fill="#F7FBFF" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Telegram</text>
+</svg>

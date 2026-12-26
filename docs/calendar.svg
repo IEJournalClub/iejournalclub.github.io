@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="36" viewBox="0 0 120 36" role="img" aria-label="Calendar">
+  <title>Calendar</title>
+  <rect x=".5" y=".5" width="119" height="35" rx="18" fill="#081B36" stroke="#284666"/>
+  <g transform="translate(14 8.5) scale(.79167)" fill="none" stroke="#91F4D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 2.5V7m9-4.5V7M3 10h18m-13 4h1.5m4.5 0h1.5M8 17.5h1.5"/></g>
+  <text x="72.5" y="22.9" fill="#F7FBFF" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Calendar</text>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="115" height="36" viewBox="0 0 115 36" role="img" aria-label="YouTube">
+  <title>YouTube</title>
+  <rect x=".5" y=".5" width="114" height="35" rx="18" fill="#081B36" stroke="#284666"/>
+  <g transform="translate(14 8.5) scale(.79167)" fill="none" stroke="#91F4D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="21" height="14" rx="4"/><path d="M10 9 15 12 10 15Z" fill="#91F4D6" stroke="none"/></g>
+  <text x="70" y="22.9" fill="#F7FBFF" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle">YouTube</text>
+</svg>
