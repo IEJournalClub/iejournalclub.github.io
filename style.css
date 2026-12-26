@@ -63,6 +63,12 @@ h1{font-size:clamp(3.6rem,6.85vw,5.95rem);line-height:1.07;letter-spacing:-.05em
 .hero .btn{min-width:166px}
 .block{padding-block:clamp(3.25rem,5vw,5rem)}
 #sessions{padding-top:clamp(2.5rem,3.55vw,3.3rem)}
+#sync-status{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem 1rem;margin-top:1.6rem;color:var(--soft);font-size:.92rem;text-align:center}
+#sync-status .link,.poster-view .link{font-size:inherit;text-decoration:underline;text-underline-offset:.2em}
+#retry-sync:disabled{opacity:.6;cursor:progress}
+.poster-status{padding:2rem .5rem;color:var(--soft)}
+.poster-status .link{margin-inline-start:.6rem}
+.talk,.card{scroll-margin-top:1.25rem}
 h2{font-size:clamp(2.15rem,3.2vw,2.95rem)}
 .heading{justify-content:space-between;gap:2rem;margin-bottom:clamp(2rem,2.7vw,2.6rem)}
 .heading i{height:1px;flex:auto;background:var(--line)}

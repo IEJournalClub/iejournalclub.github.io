@@ -32,10 +32,23 @@
     } catch {}
     return '';
   }
+  const feed='https://script.google.com/macros/s/AKfycbzkytKJeDvkJaAPqBjFIL_YNe3ZTWjflpPLMDGBZOkq1vxt5dQXrujMaRXTOBQL9mcN/exec';
+  async function request(query='') {
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(), 15000);
+    try {
+      const response=await fetch(feed+query,{method:'GET',credentials:'omit',redirect:'follow',cache:'no-store',signal:controller.signal});
+      if(!response.ok) throw Error('Unavailable');
+      return await response.json();
+    } finally {clearTimeout(timeout)}
+  }
+  function inlineImage(src) {
+    return typeof src==='string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(src) ? src : '';
+  }
   function imageURL(src) {
-    if (!src) return '';
-    if (window.IE_EMBEDDED && Object.hasOwn(window.IE_EMBEDDED,src)) return window.IE_EMBEDDED[src];
-    return /^(?:[\w-]+\/)*[\w.-]+\.(?:png|webp|jpeg|jpg|avif)$/i.test(src) ? src : web(src);
+    if (typeof src!=='string' || !src) return '';
+    if (window.IE_EMBEDDED && Object.hasOwn(window.IE_EMBEDDED,src)) return inlineImage(window.IE_EMBEDDED[src]);
+    return /^(?:[\w-]+\/)*[\w.-]+\.(?:png|webp|jpeg|jpg|avif)$/i.test(src) ? src : inlineImage(src) || web(src);
   }
   function picture(src, alt = '') {
     const img = new Image();
@@ -66,11 +79,45 @@
   document.addEventListener('click',e=>{if (!menu.contains(e.target)) setMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && menu.getAttribute('aria-expanded')==='true'){setMenu(false);menu.focus()}});
   const parseVideo = value => window.ClubVideo?.parse(value) || null;
-  const sessions = (Array.isArray(window.IE_SESSIONS)?window.IE_SESSIONS:[])
-    .filter(s=>s && /^[a-z0-9-]+$/.test(s.id) && (s.speaker || s.title))
-    .map(s => ({...s,film:parseVideo(s.video),photo:imageURL(s.photo),poster:imageURL(s.poster)}));
-  const upcoming = sessions.filter(s=>s.status==='upcoming');
-  const past = sessions.filter(s=>s.status==='past');
+  let sessions=[], boundaryTimer, nextBoundary=Infinity;
+  // Published sessions use the civil time in Tehran, UTC+03:30 year-round.
+  function normalize(rows,remote) {
+    const ids=new Set(), items=[];
+    for(const row of rows) {
+      if(!row || typeof row.id!=='string' || !(remote?/^s-[a-z0-9-]{8,46}$/:/^[a-z0-9-]+$/).test(row.id) || ids.has(row.id)) continue;
+      const s={id:row.id};
+      for(const field of 'type title speaker role affiliation bio abstract venue date start end registration profile paper slides code video'.split(' ')) {
+        s[field]=typeof row[field]==='string'?row[field].trim():'';
+      }
+      if(!s.title && !s.speaker) continue;
+      ids.add(s.id);
+      s.type=s.type||'Guest talk';
+      s.film=parseVideo(s.video);
+      s.photo=remote?inlineImage(row.photo):imageURL(row.photo);
+      s.poster=remote?row.poster===true:imageURL(row.poster);
+      s.v=Number.isSafeInteger(row.v)?row.v:0;
+      const validDay=/^\d{4}-\d{2}-\d{2}$/.test(s.date) && !isNaN(Date.parse(s.date)) && new Date(s.date).toISOString().slice(0,10)===s.date;
+      const stamp=t=>validDay && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t) ? Date.parse(s.date+'T'+t+':00+03:30') : NaN;
+      s.begins=stamp(s.start);
+      s.ends=stamp(s.end);
+      if(!validDay) s.date='';
+      if(!Number.isFinite(s.begins)) s.begins=stamp('00:00');
+      if(!Number.isFinite(s.ends) || s.ends<=s.begins) s.ends=stamp('00:00')+86400000;
+      s.manual=remote?'':row.status;
+      s.registration=web(s.registration);
+      if(remote && !s.registration.startsWith('https://docs.google.com/forms/')) s.registration='';
+      items.push(s);
+    }
+    return items;
+  }
+  const register=s=>s.status==='upcoming' && !(Date.now()>=s.begins) && s.registration;
+  function signup(s,outline=false) {
+    const link=action('Pre-register',s.registration,'check',outline?'btn outline':'btn');
+    link.classList.add('signup');
+    link.dataset.session=s.id;
+    link.addEventListener('click',e=>{ if(!register(s)){e.preventDefault();link.remove()} });
+    return link;
+  }
   const types = {'Guest talk':'mic','Workshop':'code','Paper discussion':'book'};
   const meta = (ico,text,cls='meta')=>{const p=el('p',cls);p.append(icon(ico),el('span','',text));return p};
   const getTitle = s => s.title || (s.speaker ? s.type+' with '+s.speaker : s.type);
@@ -81,14 +128,35 @@
     const date=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Tehran'});
     return time && s.start ? date+' · '+s.start+(s.end?'–'+s.end:'')+' (Tehran)' : date;
   }
-  function poster(s) {
-    const panel=el('div','poster-view'), controls=el('div','details-links');
-    const dl=action('Download poster',s.poster,'poster','btn');
-    dl.download=s.id+'-poster.'+((s.poster.split('?')[0].match(/\.(png|jpe?g|webp|avif)$/i)||[])[1]||'png');
-    controls.append(dl);
-    if(s.status==='upcoming' && web(s.registration)) controls.append(action('Pre-register',web(s.registration),'check','btn outline'));
-    panel.append(picture(s.poster,'Session poster · '+getTitle(s)),controls);
+  async function poster(s) {
+    const panel=el('div','poster-view'), status=el('p','poster-status','Loading poster…');
+    status.setAttribute('role','status');
+    panel.append(status);
     openViewer('Session poster','poster',panel);
+    try {
+      let src=s.poster;
+      if(src===true) {
+        const asset=await request('?asset='+encodeURIComponent(s.id)+'&v='+s.v);
+        src=inlineImage(asset.poster);
+      }
+      if(!src) throw Error('Poster unavailable');
+      const img=picture(src,'Session poster · '+getTitle(s));
+      await img.decode();
+      if(!viewer.open || !panel.isConnected) return;
+      s.poster=src;
+      const controls=el('div','details-links');
+      const dl=action('Download poster',src,'poster','btn');
+      const ext=src.match(/^data:image\/(jpeg|png|webp);/i)?.[1] || src.split('?')[0].match(/\.(png|jpe?g|webp|avif)$/i)?.[1] || 'jpg';
+      dl.download=s.id+'-poster.'+(ext==='jpeg'?'jpg':ext);
+      dl.removeAttribute('target');
+      controls.append(dl);
+      if(register(s)) controls.append(signup(s,true));
+      panel.replaceChildren(img,controls);
+    } catch {
+      if(!viewer.open || !panel.isConnected) return;
+      status.textContent='Couldn’t load the poster.';
+      status.append(action('Retry',()=>poster(s)));
+    }
   }
   function resLinks(s, mode='talk') {
     const controls=el('div','details-links');
@@ -118,7 +186,7 @@
     if (s.venue) body.append(meta('pin',s.venue));
     body.append(resLinks(s,'detail'));
     if(s.status==='past' && s.film) body.append(action('Play recording',()=>play(s),'play','btn'));
-    if(s.status==='upcoming' && web(s.registration)) body.append(action('Pre-register',web(s.registration),'check','btn'));
+    if(register(s)) body.append(signup(s));
     openViewer(s.title || (s.speaker ? 'Speaker profile' : s.type),'detail',body);
   }
   function play(s){
@@ -154,32 +222,27 @@
     const when=dateInfo(s);
     attend.append(meta('calendar',when||'Date to be announced','meta when'));
     if(s.venue)attend.append(meta('pin',s.venue,'meta when'));
-    if(web(s.registration)){
-      attend.append(el('p','',when?'Register to receive the session details and a calendar invitation by email.':'Pre-register to receive the schedule and a calendar invitation by email.'));
-      attend.append(action('Pre-register',web(s.registration),'check','btn'));
-    } else attend.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
+    if(register(s)){
+      attend.append(el('p','','Use the club’s form to register for this session.'));
+      attend.append(signup(s));
+    } else if(s.status==='live') attend.append(el('p','','In progress · Registration closed'));
+    else attend.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
     article.append(photo,info,attend);next.append(article);
   }
-  if(upcoming.length){
-    const schedule = el('section','wrap block'), heading=el('div','heading');
-    const title=el('h2','', 'Sessions');
-    schedule.id='sessions';
-    title.id='session-title';
-    schedule.setAttribute('aria-labelledby',title.id);
-    next.id='next';
-    heading.append(title,el('i'));
-    schedule.append(heading,next);
-    $('about').before(schedule);
-    const link=el('a','','Sessions');
-    link.href='#sessions';
-    nav.firstElementChild.after(link);
-    upcoming.forEach(renderTalk);
-  }
-  const anchors = [...nav.children], sections = anchors.map(a => $(a.hash.slice(1)));
+  const schedule=el('section','wrap block'), link=el('a','','Sessions');
+  const heading=el('div','heading'), title=el('h2','', 'Sessions');
+  schedule.id='sessions';
+  title.id='session-title';
+  schedule.setAttribute('aria-labelledby',title.id);
+  next.id='next';
+  heading.append(title,el('i'));
+  schedule.append(heading,next);
+  link.href='#sessions';
+  let anchors=[...nav.children];
   function markSection() {
     const windowBottom = Math.round(window.scrollY + window.innerHeight);
     let at = 0;
-    sections.forEach((s,i)=>{ if(s.getBoundingClientRect().top<=Math.min(190,window.innerHeight/3))at=i; });
+    anchors.forEach((a,i)=>{ if($(a.hash.slice(1)).getBoundingClientRect().top<=Math.min(190,window.innerHeight/3))at=i; });
     if(windowBottom >= document.documentElement.scrollHeight-3) at = anchors.length-1;
     anchors.forEach((a,i)=>{
       if(i===at){if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','location')}
@@ -206,13 +269,19 @@
     item.append(visual,copy);
     return item;
   }
-  if(past.length){
-    $('first-film').hidden=true;$('library').hidden=false;
-    if(!past.every(s=>s.film))$('archive-title').textContent='Session archive';
-    const tags=document.querySelector('.types'), query=$('query');
+  const tags=document.querySelector('.types'), query=$('query');
+  let filter='All';
+  function archive(past) {
+    $('first-film').hidden=!!past.length;
+    $('library').hidden=!past.length;
+    $('archive-title').textContent=past.every(s=>s.film)?'Session recordings':'Session archive';
+    tags.replaceChildren();
+    $('results').replaceChildren();
+    if(!past.length) return;
     const categories=['All', ...new Set(past.map(s=>s.type))];
     if(past.some(s=>s.film)&&past.some(s=>!s.film))categories.push('With video');
-    let filter='All';
+    if(!categories.includes(filter)) filter='All';
+    if(past.length<2) query.value='';
     function refresh(){
       const term=query.value.trim().toLowerCase();
       const matches=past.filter(s=>(filter==='All'||s.type===filter||(filter==='With video' && s.film))
@@ -226,6 +295,71 @@
     $('clear').onclick=()=>{query.value='';filter='All';refresh();query.focus()};
     query.oninput=refresh;refresh();
   }
-  if(location.hash.startsWith('#session-'))$(location.hash.slice(1))?.scrollIntoView();
+  function render() {
+    clearTimeout(boundaryTimer);
+    const now=Date.now();
+    nextBoundary=Infinity;
+    for(const s of sessions) {
+      s.status=s.manual || (s.ends<=now?'past':s.begins<=now?'live':'upcoming');
+      for(const time of [s.begins,s.ends]) if(time>now && time<nextBoundary) nextBoundary=time;
+    }
+    if(isFinite(nextBoundary)) boundaryTimer=setTimeout(render, Math.min(2147483647,nextBoundary-now+50));
+    // Remove expired links in a details or poster dialog that is already open.
+    for(const a of content.querySelectorAll('.signup')) {
+      if(!sessions.some(s=>s.id===a.dataset.session && register(s))) a.remove();
+    }
+    const upcoming=sessions.filter(s=>s.status!=='past').sort((a,b)=>(a.begins||Infinity)-(b.begins||Infinity));
+    const past=sessions.filter(s=>s.status==='past').sort((a,b)=>(b.begins||0)-(a.begins||0));
+    next.replaceChildren();
+    if(upcoming.length) {
+      if(!schedule.isConnected) {
+        $('about').before(schedule);
+        nav.firstElementChild.after(link);
+      }
+      upcoming.forEach(renderTalk);
+    } else {
+      link.remove(); schedule.remove();
+    }
+    anchors=[...nav.children];
+    archive(past);
+    markSection();
+  }
+  function followHash() {
+    const match=location.hash.match(/^#(session|poster)-([a-z0-9-]+)$/);
+    if(!match) {
+      if(location.hash==='#sessions') $('sessions')?.scrollIntoView();
+      return;
+    }
+    const s=sessions.find(item=>item.id===match[2]);
+    if(!s) return;
+    if(s.status==='past' && !$('session-'+s.id)) $('clear').click();
+    $('session-'+s.id)?.scrollIntoView();
+    if(match[1]==='poster' && s.poster) poster(s);
+  }
+  const notice=$('sync-status'), retry=$('retry-sync');
+  let loaded=false;
+  async function sync() {
+    if(retry.disabled) return;
+    retry.disabled=true;
+    try {
+      const data=await request();
+      if(data?.schema!==1 || !Array.isArray(data.sessions)) throw Error('Invalid feed');
+      const items=normalize(data.sessions,true);
+      if(data.sessions.length && !items.length) throw Error('Invalid sessions');
+      sessions=items;
+      notice.hidden=true;
+    } catch {
+      notice.hidden=false;
+      if(loaded) return;
+      sessions=normalize(Array.isArray(window.IE_SESSIONS)?window.IE_SESSIONS:[],false);
+    } finally {retry.disabled=false}
+    loaded=true;
+    render();
+    followHash();
+  }
+  retry.onclick=sync;
+  window.addEventListener('hashchange',followHash);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden && Date.now()>=nextBoundary) render()});
   markSection();
+  sync();
 })();
