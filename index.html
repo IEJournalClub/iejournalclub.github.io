@@ -13,10 +13,10 @@
   <meta property="og:url" content="https://iejournalclub.github.io/">
   <link rel="icon" href="club.webp">
   <link rel="preload" href="Fraunces_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="sessions.js?v=3"></script>
   <script defer src="recording.js"></script>
-  <script defer src="club.js?v=3"></script>
+  <script defer src="club.js?v=5"></script>
 </head>
 <body>
 <a href="#content" class="skip">Skip to content</a>
@@ -35,6 +35,9 @@
   <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4"/><path d="M10 9 15 12 10 15Z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
   <symbol id="i-website" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+  <symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2 21v-1.6a5.6 5.6 0 0 1 5.6-5.6h2.8a5.6 5.6 0 0 1 5.6 5.6V21M16 4.5a3.7 3.7 0 0 1 0 7.1M18 14a5.6 5.6 0 0 1 4 5.4V21"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m3 3 13 18h5L8 3ZM3 21l7.5-8.1M13.5 10 20 3"/></symbol>
+  <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path d="M7.4 10v6.8M11 7.6v9.2h2.6a4.6 4.6 0 0 0 0-9.2Z"/><circle cx="7.4" cy="7" r="1.1" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-scholar" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1 12 9.5-4.1 3.2a8.1 8.1 0 0 0-15.8 0L0 10.5Z"/><circle cx="12" cy="16.1" r="6.45" stroke="none" fill="currentColor"/></symbol>
   <symbol id="i-researchgate" viewBox="0 0 24 24"><path d="M2.5 6.5h6a4.25 4.25 0 0 1 0 8.5H5m0-8.5v15m-2.5 0h5m1.3-6.4 4.8 6.4h1.7" stroke-width="2.15"/><path d="M22 3.7a3.75 3.75 0 0 0-6.7 2.4v2.6a3.75 3.75 0 0 0 6.7 2.1V8h-2.8" stroke-width="1.85"/></symbol>
   <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 1.5h18A1.5 1.5 0 0 1 22.5 3v18a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 21V3A1.5 1.5 0 0 1 3 1.5ZM4.6 9.4v10h3.1v-10Zm1.55-5.06a1.82 1.82 0 1 0 0 3.64 1.82 1.82 0 0 0 0-3.64ZM9.8 9.4v10h3.1v-5c0-1.34.25-2.6 1.94-2.6 1.65 0 1.69 1.48 1.69 2.69v4.91h3.1v-5.54c0-2.72-.59-4.72-3.77-4.72a3.28 3.28 0 0 0-3 1.65h-.04V9.4Z"/></symbol>
@@ -53,6 +56,7 @@
       <a href="#home" aria-current="location">Home</a>
       <a href="#about">About</a>
       <a href="#founder">Founder</a>
+      <a href="#guests">Guests</a>
       <a href="#recordings">Recordings</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -109,6 +113,14 @@
         </div>
       </div>
     </article>
+  </section>
+  <section id="guests" class="wrap block" aria-labelledby="guests-title">
+    <div class="heading"><h2 id="guests-title">Guests</h2><i></i></div>
+    <div id="guest-grid"></div>
+    <div id="guest-empty" role="status">
+      <svg aria-hidden="true"><use href="#i-guests"/></svg>
+      <p id="guest-message">Guest profiles will appear here as we announce new sessions.</p>
+    </div>
   </section>
   <section id="recordings" aria-labelledby="archive-title">
     <div class="wrap block">

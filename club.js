@@ -80,11 +80,115 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && menu.getAttribute('aria-expanded')==='true'){setMenu(false);menu.focus()}});
   const parseVideo = value => window.ClubVideo?.parse(value) || null;
   let sessions=[], boundaryTimer, nextBoundary=Infinity;
+  // Only speaker-facing fields belong here. The pinned reader emits one scalar
+  // profile: a legacy HTTPS URL or a JSON object encoded by Studio.
+  const guestSites={
+    scholar:['Google Scholar',/^https:\/\/scholar\.google\.com\/citations\/?\?(?:[^#\s]*&)?user=[\w-]{5,64}(?:[&#]|$)/i],
+    researchgate:['ResearchGate',/^https:\/\/(?:www\.)?researchgate\.net\/profile\/[\w%-]+\/?(?:[?#]|$)/i],
+    github:['GitHub',/^https:\/\/(?:www\.)?github\.com\/[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/?(?:[?#]|$)/i],
+    linkedin:['LinkedIn',/^https:\/\/(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/[\w%-]+\/?(?:[?#]|$)/i],
+    x:['X',/^https:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?!home\b|i\b|search\b|intent\b|explore\b|settings\b)[a-z0-9_]{1,15}\/?(?:[?#]|$)/i],
+    orcid:['ORCID',/^https:\/\/(?:www\.)?orcid\.org\/\d{4}-\d{4}-\d{4}-\d{3}[\dX]\/?(?:[?#]|$)/i],
+    profile:['Website',/^https:\/\//i]
+  };
+  function profileLinks(value) {
+    let source={profile:value};
+    if(value.startsWith('{')){
+      try { source=JSON.parse(value); } catch { return {}; }
+    }
+    const links={};
+    for(const [key,[,rule]] of Object.entries(guestSites)){
+      const raw=source[key];
+      if(typeof raw!=='string'||raw.length>1500||!/^https:\/\/[^\s<>"\\]+$/i.test(raw))continue;
+      const href=web(raw);
+      if(!href||!rule.test(href))continue;
+      let decoded;
+      try{decoded=decodeURIComponent(href)}catch{continue}
+      if(/\b(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|webex\.com|script\.google\.com)\b|docs\.google\.com\/[^\s]*\/edit\b/i.test(decoded))continue;
+      // Preserve the correct logo for an older session with just a social URL.
+      const platform=key==='profile'?Object.keys(guestSites).find(k=>guestSites[k][1].test(href)):key;
+      if(!links[platform])links[platform]=href;
+    }
+    return links;
+  }
+  function socialRow(person) {
+    const row=el('div','guest-links');
+    for(const [key,[label]] of Object.entries(guestSites)){
+      const url=person.social[key];
+      if(!url)continue;
+      const a=action('',url,key==='profile'?'website':key,'guest-social');
+      a.title=label;
+      a.setAttribute('aria-label',person.speaker+' · '+label);
+      row.append(a);
+    }
+    return row;
+  }
+  const guestKey=s=>s.normalize('NFKC').trim().toLowerCase().replace(/^(?:(?:prof(?:essor)?|dr)\.?\s+)+/,'').replace(/\s+/g,' ');
+  function samePerson(a,s) {
+    const keys=Object.keys(s.social).filter(key=>key!=='profile' && a.social[key]);
+    const id=(key,link)=>{
+      const url=new URL(link);
+      if(key==='scholar')return url.searchParams.get('user');
+      return url.pathname.toLowerCase().replace(/\/$/,'');
+    };
+    if(keys.some(key=>id(key,s.social[key])===id(key,a.social[key])))return true;
+    if(keys.length || guestKey(a.speaker)!==guestKey(s.speaker))return false;
+    return !a.affiliation||!s.affiliation||guestKey(a.affiliation)===guestKey(s.affiliation);
+  }
+  function guestDetails(person) {
+    if(person.talks.length===1)return details(person.talks[0]);
+    const body=el('div','dialog-copy guest-talks');
+    for(const talk of person.talks) {
+      const row=action(getTitle(talk),()=>details(talk),null,'guest-talk');
+      row.append(el('small','',dateInfo(talk,false)));
+      body.append(row);
+    }
+    openViewer(person.speaker,'detail',body);
+  }
+  function guestCard(person){
+    const card=el('article','guest-card');
+    const button=action('',()=>guestDetails(person),null,'guest-name');
+    button.setAttribute('aria-label',person.speaker+' · View '+(person.talks.length===1?'session':'sessions'));
+    const photo=el('span','guest-photo');
+    function initials(){
+      const words=person.speaker.replace(/^(?:(?:prof(?:essor)?|dr)\.?\s+)+/i,'').trim().split(/\s+/);
+      const short=(words.length>1?[words[0],words.at(-1)]:words).map(w=>Array.from(w)[0]).join('').toUpperCase();
+      photo.replaceChildren(el('span','guest-initials',short));
+    }
+    photo.setAttribute('aria-hidden','true');
+    if(person.photo){
+      const img=picture(person.photo);
+      img.loading='lazy';img.decoding='async';img.onerror=initials;
+      photo.append(img);
+    }else initials();
+    const name=el('span','guest-label',person.speaker);
+    name.dir='auto';button.append(photo,name);card.append(button);
+    if(Object.keys(person.social).length)card.append(socialRow(person));
+    return card;
+  }
+  function renderGuests() {
+    const people=[];
+    const talks=sessions.filter(s=>s.speaker).sort((a,b)=>(b.begins||0)-(a.begins||0));
+    for(const s of talks) {
+      const existing=people.find(person=>samePerson(person,s));
+      if(!existing){
+        people.push({speaker:s.speaker,affiliation:s.affiliation,photo:s.photo,social:{...s.social},talks:[s]});
+      }else{
+        existing.talks.push(s);
+        if(!existing.photo)existing.photo=s.photo;
+        if(!existing.affiliation)existing.affiliation=s.affiliation;
+        existing.social={...s.social,...existing.social};
+      }
+    }
+    $('guest-grid').replaceChildren(...people.map(guestCard));
+    $('guest-empty').hidden=!!people.length;
+    $('guest-message').textContent=notice.hidden?'Guest profiles will appear here as we announce new sessions.':'Guest profiles are temporarily unavailable. Please try again later.';
+  }
   // Published sessions use the civil time in Tehran, UTC+03:30 year-round.
   function normalize(rows,remote) {
     const ids=new Set(), items=[];
     for(const row of rows) {
-      if(!row || typeof row.id!=='string' || !(remote?/^s-[a-z0-9-]{8,46}$/:/^[a-z0-9-]+$/).test(row.id) || ids.has(row.id)) continue;
+      if(!row || row.published===false || row.status==='draft' || typeof row.id!=='string' || !(remote?/^s-[a-z0-9-]{8,46}$/:/^[a-z0-9-]+$/).test(row.id) || ids.has(row.id)) continue;
       const s={id:row.id};
       for(const field of 'type title speaker role affiliation bio abstract venue date start end registration profile paper slides code video'.split(' ')) {
         s[field]=typeof row[field]==='string'?row[field].trim():'';
@@ -92,6 +196,8 @@
       if(!s.title && !s.speaker) continue;
       ids.add(s.id);
       s.type=s.type||'Guest talk';
+      s.social=profileLinks(s.profile);
+      s.profile=s.social.profile||'';
       s.film=parseVideo(s.video);
       s.photo=remote?inlineImage(row.photo):imageURL(row.photo);
       s.poster=remote?row.poster===true:imageURL(row.poster);
@@ -166,7 +272,7 @@
     }
     if (s.poster && mode!=='film') controls.append(action('View poster',()=>poster(s),'poster'));
     if (mode!=='talk' && mode!=='past') {
-      if(web(s.profile)) controls.append(action('Research profile',web(s.profile),'link'));
+      if(mode==='film' && Object.keys(s.social).length)controls.append(socialRow(s));
       for(const [field,name,ico] of [['paper','Paper','book'],['slides','Slides','poster'],['code','Code','code']])
         if(web(s[field])) controls.append(action(name,web(s[field]),ico));
       if (mode==='film') controls.append(action(s.film.kind==='youtube'?'Watch on YouTube':'Open video',s.film.watch,'play'));
@@ -180,6 +286,7 @@
     if (s.affiliation) text.append(el('strong','',s.affiliation));
     intro.append(text);
     if (s.speaker) body.append(intro);
+    if(Object.keys(s.social).length)body.append(socialRow(s));
     if (s.bio||s.role) body.append(el('p','',s.bio||s.role));
     if (s.abstract) body.append(el('p','',s.abstract));
     if (dateInfo(s)) body.append(meta('calendar',dateInfo(s)));
@@ -322,6 +429,7 @@
     }
     anchors=[...nav.children];
     archive(past);
+    renderGuests();
     markSection();
   }
   function followHash() {
@@ -337,16 +445,19 @@
     if(match[1]==='poster' && s.poster) poster(s);
   }
   const notice=$('sync-status'), retry=$('retry-sync');
-  let loaded=false;
-  async function sync() {
+  let loaded=false, lastFetch=0, revision;
+  async function sync(background=false) {
     if(retry.disabled) return;
     retry.disabled=true;
+    lastFetch=Date.now();
     try {
       const data=await request();
       if(data?.schema!==1 || !Array.isArray(data.sessions)) throw Error('Invalid feed');
+      if(loaded && notice.hidden && revision && data.updated===revision)return;
       const items=normalize(data.sessions,true);
       if(data.sessions.length && !items.length) throw Error('Invalid sessions');
       sessions=items;
+      revision=data.updated;
       notice.hidden=true;
     } catch {
       notice.hidden=false;
@@ -355,9 +466,17 @@
     } finally {retry.disabled=false}
     loaded=true;
     render();
-    followHash();
+    if(background===true)return;
+    if(['#guests','#founder','#recordings','#about','#contact'].includes(location.hash))$(location.hash.slice(1))?.scrollIntoView();
+    else followHash();
   }
-  retry.onclick=sync;
+  retry.onclick=()=>sync();
+  function refreshIfDue(){
+    if(!document.hidden && !viewer.open && Date.now()-lastFetch>=300000 &&
+       !document.activeElement?.closest?.('#filters, #guest-grid, #recordings, #sessions')) sync(true);
+  }
+  window.setInterval?.(refreshIfDue,60000);
+  document.addEventListener('visibilitychange',refreshIfDue);
   window.addEventListener('hashchange',followHash);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden && Date.now()>=nextBoundary) render()});
   markSection();
