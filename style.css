@@ -138,6 +138,11 @@ footer svg{color:var(--mint)}
 .card h3{margin:.65rem 0;font-size:1.55rem}
 .card-text p:not(.type){color:var(--soft)}
 .card-text .details-links{gap:.15rem 1rem;margin-top:.85rem}
+.session-rating{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;width:100%;max-width:22rem;margin:1rem 0 .6rem;padding:.7rem .8rem;border:1px solid #cceae2;border-radius:10px;background:linear-gradient(110deg,#f3fbf9,#e4f8f2);font-size:.875rem;line-height:1.35}
+.session-rating small{color:var(--soft);font:400 .82rem/1.35 DM,system-ui,sans-serif}
+.session-rating div small{display:block;margin-top:.1rem}
+.rating-score{font:1.75rem/1 Fraunces,Georgia,serif;color:var(--green);white-space:nowrap}
+.rating-star{font:1.05rem/1 system-ui,sans-serif;vertical-align:.16em;margin-right:.32rem}
 #no-results{padding:1.5rem 0}
 #no-results button{margin-left:1rem}
 body:has(dialog[open]){overflow:hidden}

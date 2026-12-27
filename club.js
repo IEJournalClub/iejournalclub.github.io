@@ -91,11 +91,11 @@
     orcid:['ORCID',/^https:\/\/(?:www\.)?orcid\.org\/\d{4}-\d{4}-\d{4}-\d{3}[\dX]\/?(?:[?#]|$)/i],
     profile:['Website',/^https:\/\//i]
   };
-  function profileLinks(value) {
-    let source={profile:value};
-    if(value.startsWith('{')){
-      try { source=JSON.parse(value); } catch { return {}; }
-    }
+  function profileFields(value) {
+    if(!value.startsWith('{'))return {profile:value};
+    try { return JSON.parse(value); } catch { return {}; }
+  }
+  function profileLinks(source) {
     const links={};
     for(const [key,[,rule]] of Object.entries(guestSites)){
       const raw=source[key];
@@ -110,6 +110,25 @@
       if(!links[platform])links[platform]=href;
     }
     return links;
+  }
+  // The v1 reader transports this aggregate in the profile string, but it
+  // belongs to this session alone. Never merge it into a speaker's links.
+  function sessionRating(value) {
+    const {score,count}=value||{};
+    if(!Number.isFinite(score) || score<1 || score>10 || !Number.isInteger(score*10) ||
+       !Number.isSafeInteger(count) || count<3)return null;
+    return {score,count};
+  }
+  function appendRating(parent,s) {
+    if(!s.rating || s.status!=='past' || !Number.isFinite(s.ends) || s.ends>Date.now())return;
+    const score=s.rating.score.toFixed(1), responses=s.rating.count+' responses';
+    const rating=el('div','session-rating'), label=el('div'), value=el('span','rating-score');
+    rating.setAttribute('role','img');
+    rating.setAttribute('aria-label','Session satisfaction: '+score+' out of 10 based on '+responses);
+    label.append(el('strong','','Session satisfaction'),el('small','',responses));
+    value.append(el('span','rating-star','★'),score,el('small','',' / 10'));
+    rating.append(label,value);
+    parent.append(rating);
   }
   function socialRow(person) {
     const row=el('div','guest-links');
@@ -196,7 +215,9 @@
       if(!s.title && !s.speaker) continue;
       ids.add(s.id);
       s.type=s.type||'Guest talk';
-      s.social=profileLinks(s.profile);
+      const fields=profileFields(s.profile);
+      s.social=profileLinks(fields);
+      s.rating=sessionRating(fields.sessionRating);
       s.profile=s.social.profile||'';
       s.film=parseVideo(s.video);
       s.photo=remote?inlineImage(row.photo):imageURL(row.photo);
@@ -291,6 +312,7 @@
     if (s.abstract) body.append(el('p','',s.abstract));
     if (dateInfo(s)) body.append(meta('calendar',dateInfo(s)));
     if (s.venue) body.append(meta('pin',s.venue));
+    appendRating(body,s);
     body.append(resLinks(s,'detail'));
     if(s.status==='past' && s.film) body.append(action('Play recording',()=>play(s),'play','btn'));
     if(register(s)) body.append(signup(s));
@@ -312,6 +334,7 @@
     box.append(el('strong','',[s.speaker,s.affiliation,dateInfo(s,false)].filter(Boolean).join(' · ')));
     if(s.abstract)box.append(el('p','',s.abstract));
     if (yt && location.protocol==='file:')box.append(el('p','','If playback is unavailable in this local preview, use “Watch on YouTube”.'));
+    appendRating(box,s);
     box.append(resLinks(s,'film'));
     openViewer(getTitle(s),'film',player,box);
   }
@@ -371,6 +394,7 @@
     const copy=el('div','card-text');
     copy.append(el('p','type',[s.type,dateInfo(s,false)].filter(Boolean).join(' · ')),el('h3','',getTitle(s)));
     copy.append(el('p','',[s.title && s.speaker,s.affiliation].filter(Boolean).join(' · ')));
+    appendRating(copy,s);
     if(s.film)copy.append(action('Watch recording',()=>play(s),'play'));
     copy.append(resLinks(s,'past'));
     item.append(visual,copy);
