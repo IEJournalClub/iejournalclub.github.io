@@ -278,3 +278,41 @@ dialog.film{max-width:min(94vw,970px)}
 @media (max-width:710px) {
   .lead, #first-film p:not(.eyebrow) {text-align-last:center}
 }
+
+/* Founder */
+#about{padding-bottom:0}
+#founder{padding-bottom:clamp(4rem,6.7vw,7.5rem)}
+.founder-profile{display:flex;align-items:center;gap:clamp(1.6rem,3.3vw,3rem);position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.45rem,2.4vw,2.3rem);border:1px solid var(--line);border-radius:16px;background:linear-gradient(104deg,#fff 46%,#f0faf7)}
+.founder-profile::after{content:"";position:absolute;inset:0 0 0 auto;width:38%;background:url(weave.svg) no-repeat center left / 132% auto;opacity:.5;mask-image:linear-gradient(to right,transparent,#000 64%);z-index:-1;pointer-events:none}
+.founder-photo{width:clamp(178px,17vw,224px);aspect-ratio:1;object-fit:cover;border-radius:10px;flex:none}
+.founder-info{min-width:0}
+#founder-name{font-size:clamp(1.8rem,2.6vw,2.45rem)}
+.founder-info p{margin-top:.65rem;color:var(--soft);font-size:1.04rem;line-height:1.5}
+.founder-email,.founder-links a{display:inline-flex;align-items:center;gap:.56rem;min-height:44px;font-weight:700}
+.founder-email{margin-top:.4rem;color:var(--green)}
+.founder-links{display:flex;gap:clamp(1.1rem,2vw,1.8rem);flex-wrap:wrap;font-size:.95rem}
+.founder-links svg{width:1.35rem;height:1.35rem;color:var(--green)}
+.founder-info a:hover{color:var(--green);text-decoration:underline;text-underline-offset:.25em}
+@media(min-width:901px) and (max-width:1120px){
+  nav{font-size:.94rem;gap:1.05rem}
+  .bar{gap:.9rem}
+  .founder-profile::after{width:24%}
+}
+@media(max-width:900px){
+  .founder-profile::after{width:30%;opacity:.27}
+  .founder-links{gap:.6rem;margin-left:-.7rem}
+  .founder-links a{justify-content:center;min-width:44px;border-radius:50%}
+  .founder-links a:hover{background:#e5f5ee}
+  .founder-links span{display:none}
+  .founder-links svg{width:1.47rem;height:1.47rem}
+}
+@media(max-width:640px){
+  #founder{padding-block:3rem}
+  .founder-profile{flex-direction:column;text-align:center;padding:1.65rem .8rem 1rem;gap:1.3rem;background:linear-gradient(180deg,#eff9f7,#fff 65%)}
+  .founder-profile::after{width:100%;height:198px;opacity:.42;mask-image:linear-gradient(#000 12%,transparent);background-position:50% 40%;background-size:120% auto}
+  .founder-photo{width:152px}
+  .founder-links{margin-left:0;justify-content:center}
+  #founder-name{font-size:clamp(1.4rem,6.25vw,1.85rem)}
+  .founder-info p{font-size:clamp(.85rem,3.8vw,1rem)}
+  .founder-email{font-size:.96rem}
+}

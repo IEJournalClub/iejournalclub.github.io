@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://iejournalclub.github.io/">
   <link rel="icon" href="club.webp">
   <link rel="preload" href="Fraunces_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script defer src="sessions.js?v=3"></script>
   <script defer src="recording.js"></script>
   <script defer src="club.js?v=3"></script>
@@ -34,6 +34,10 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
   <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4"/><path d="M10 9 15 12 10 15Z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="i-website" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+  <symbol id="i-scholar" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1 12 9.5-4.1 3.2a8.1 8.1 0 0 0-15.8 0L0 10.5Z"/><circle cx="12" cy="16.1" r="6.45" stroke="none" fill="currentColor"/></symbol>
+  <symbol id="i-researchgate" viewBox="0 0 24 24"><path d="M2.5 6.5h6a4.25 4.25 0 0 1 0 8.5H5m0-8.5v15m-2.5 0h5m1.3-6.4 4.8 6.4h1.7" stroke-width="2.15"/><path d="M22 3.7a3.75 3.75 0 0 0-6.7 2.4v2.6a3.75 3.75 0 0 0 6.7 2.1V8h-2.8" stroke-width="1.85"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 1.5h18A1.5 1.5 0 0 1 22.5 3v18a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 21V3A1.5 1.5 0 0 1 3 1.5ZM4.6 9.4v10h3.1v-10Zm1.55-5.06a1.82 1.82 0 1 0 0 3.64 1.82 1.82 0 0 0 0-3.64ZM9.8 9.4v10h3.1v-5c0-1.34.25-2.6 1.94-2.6 1.65 0 1.69 1.48 1.69 2.69v4.91h3.1v-5.54c0-2.72-.59-4.72-3.77-4.72a3.28 3.28 0 0 0-3 1.65h-.04V9.4Z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="m10.5 6 2-2a5.3 5.3 0 0 1 7.5 7.5l-2 2m-4.5 4.5-2 2A5.3 5.3 0 0 1 4 12.5l2-2M8 16l8-8"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 21.7v-2.9c-3.8 1.3-4.1-1.7-5.2-2.1M15 22v-3.8c0-1-.3-1.7-.85-2.1C17 15.8 20 14.7 20 9.9a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.15-3.5S17.3 2.4 14.8 4A13 13 0 0 0 9 4C6.5 2.4 5.4 2.8 5.4 2.8c-.4 1.1-.5 2.3-.1 3.5A5 5 0 0 0 4 9.9c0 4.8 3 5.9 5.8 6.2C9.2 16.6 9 17.4 9 18.8"/></symbol>
@@ -48,6 +52,7 @@
     <nav id="nav" aria-label="Main">
       <a href="#home" aria-current="location">Home</a>
       <a href="#about">About</a>
+      <a href="#founder">Founder</a>
       <a href="#recordings">Recordings</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -84,6 +89,26 @@
       <article><svg aria-hidden="true"><use href="#i-mic"/></svg><h3>Guest talks</h3><p>Researchers walk us through a problem, explain the choices behind their approach and share questions they are still working on.</p></article>
       <article><svg aria-hidden="true"><use href="#i-code"/></svg><h3>Replication workshops</h3><p>We implement an algorithm, compare our results with the paper and investigate why they might differ.</p></article>
     </div>
+  </section>
+  <section id="founder" class="wrap block" aria-labelledby="founder-title">
+    <div class="heading">
+      <h2 id="founder-title">Founder</h2><i></i>
+      <a class="link" href="https://nazanin-ghaemizadeh.github.io/" target="_blank" rel="noopener noreferrer" aria-label="Nazanin Ghaemi-Zadeh’s personal website"><svg aria-hidden="true"><use href="#i-website"/></svg>Personal website</a>
+    </div>
+    <article class="founder-profile" aria-labelledby="founder-name">
+      <img class="founder-photo" src="founder.jpg" width="644" height="593" alt="Nazanin Ghaemi-Zadeh" loading="lazy" decoding="async">
+      <div class="founder-info">
+        <h3 id="founder-name">Nazanin Ghaemi-Zadeh</h3>
+        <p>PhD Candidate in Systems Optimization<br>Sharif University of Technology</p>
+        <a class="founder-email" href="mailto:nghz.sut@gmail.com"><svg aria-hidden="true"><use href="#i-mail"/></svg>nghz.sut@gmail.com</a>
+        <div class="founder-links" role="group" aria-label="Nazanin’s academic and social profiles">
+          <a href="https://scholar.google.com/citations?hl=en&amp;user=22CBo8EAAAAJ" target="_blank" rel="noopener noreferrer" aria-label="Google Scholar" title="Google Scholar"><svg aria-hidden="true"><use href="#i-scholar"/></svg><span>Google Scholar</span></a>
+          <a href="https://www.researchgate.net/profile/Nazanin-Ghaemi-Zadeh" target="_blank" rel="noopener noreferrer" aria-label="ResearchGate" title="ResearchGate"><svg aria-hidden="true"><use href="#i-researchgate"/></svg><span>ResearchGate</span></a>
+          <a href="https://github.com/nazanin-ghaemizadeh" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+          <a href="https://www.linkedin.com/in/nazanin-ghaemizadeh/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><svg aria-hidden="true"><use href="#i-linkedin"/></svg><span>LinkedIn</span></a>
+        </div>
+      </div>
+    </article>
   </section>
   <section id="recordings" aria-labelledby="archive-title">
     <div class="wrap block">
