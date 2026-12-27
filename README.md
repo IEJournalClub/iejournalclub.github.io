@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://iejournalclub.github.io/"><img src="./banner.png" width="100%" alt="IE Journal Club · Department of Industrial Engineering · Sharif University of Technology"></a>
+  <a href="https://iejournalclub.github.io/"><img src="./banner.png?v=8" width="100%" alt="IE Journal Club · Industrial Engineering Research"></a>
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <a href="mailto:iejournalclub.sut@gmail.com"><img src="./docs/contact.svg" height="36" alt="Email us"></a>
 </p>
 
-At **IE Journal Club**, students, faculty and researchers at **Sharif University of Technology** read industrial engineering papers together. We examine the assumptions behind a result, test the methods in code and look for questions worth pursuing in a thesis or an industry project.
+At **IE Journal Club**, students, faculty and researchers read industrial engineering papers together. We examine the assumptions behind a result, test the methods in code and look for questions worth pursuing in a thesis or an industry project.
 
 ## One paper, three questions
 
@@ -52,3 +52,4 @@ Manage registration and the calendar separately. Keep attendee details, form res
 [DM Sans](./OFL-DMSans.txt) and [Fraunces](./OFL-Fraunces.txt) are distributed under the SIL Open Font License.
 
 </details>
+
