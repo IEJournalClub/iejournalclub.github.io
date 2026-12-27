@@ -113,22 +113,57 @@
   }
   // The v1 reader transports this aggregate in the profile string, but it
   // belongs to this session alone. Never merge it into a speaker's links.
+  const ratingLabels=[
+    'Overall satisfaction', 'Topic relevance', 'Clarity of presentation',
+    'Opportunity for discussion', 'Learning and research value'
+  ];
+  const validScore=n=>Number.isFinite(n) && n>=1 && n<=10 && Number.isInteger(n*10);
   function sessionRating(value) {
-    const {score,count}=value||{};
-    if(!Number.isFinite(score) || score<1 || score>10 || !Number.isInteger(score*10) ||
-       !Number.isSafeInteger(count) || count<3)return null;
-    return {score,count};
+    const {score,count,criteria}=value||{};
+    if(!validScore(score) || !Number.isSafeInteger(count) || count<3)return null;
+    // Older entries reported Q1 alone. Never relabel that as a five-question mean.
+    if(criteria===undefined)return {score,count};
+    if(!Array.isArray(criteria) || criteria.length!==ratingLabels.length || !criteria.every(validScore))return null;
+    // Studio computes the overall score before rounding individual means.
+    return {score,count,criteria};
   }
-  function appendRating(parent,s) {
+  function appendRating(parent,s,expanded=false) {
     if(!s.rating || s.status!=='past' || !Number.isFinite(s.ends) || s.ends>Date.now())return;
     const score=s.rating.score.toFixed(1), responses=s.rating.count+' responses';
-    const rating=el('div','session-rating'), label=el('div'), value=el('span','rating-score');
-    rating.setAttribute('role','img');
-    rating.setAttribute('aria-label','Session satisfaction: '+score+' out of 10 based on '+responses);
-    label.append(el('strong','','Session satisfaction'),el('small','',responses));
+    const {criteria}=s.rating, title=criteria?'Session rating':'Session satisfaction';
+    const link=criteria && !expanded;
+    const rating=el(link?'button':'div','session-rating'), label=el('span','rating-label'), value=el('span','rating-score');
+    let summary=title+': '+score+' out of 10 based on '+responses;
+    if(link){
+      rating.type='button';
+      rating.setAttribute('aria-haspopup','dialog');
+      rating.addEventListener('click',()=>details(s,true));
+      summary+='. View breakdown for '+getTitle(s);
+    }else rating.setAttribute('role','img');
+    rating.setAttribute('aria-label',summary);
+    label.append(el('strong','',title),el('small','',responses));
     value.append(el('span','rating-star','★'),score,el('small','',' / 10'));
     rating.append(label,value);
-    parent.append(rating);
+    if(link)rating.append(el('span','rating-more','View breakdown →'));
+    if(!criteria || !expanded){parent.append(rating);return}
+    const panel=el('div','rating-panel'), list=el('ul','rating-breakdown');
+    panel.setAttribute('role','group');
+    panel.setAttribute('aria-label','Session feedback');
+    panel.tabIndex=-1;
+    list.setAttribute('aria-label','Average score for each question');
+    criteria.forEach((mean,i)=>{
+      const row=el('li'), track=el('span','rating-track'), fill=el('span');
+      track.setAttribute('aria-hidden','true');
+      fill.style.width=(mean*10)+'%';
+      track.append(fill);
+      const result=el('strong','',mean.toFixed(1));
+      result.append(el('small','',' / 10'));
+      row.append(el('span','',ratingLabels[i]),result,track);
+      list.append(row);
+    });
+    panel.append(rating,list,el('small','rating-note','Each question contributes 20% to the session rating.'));
+    parent.append(panel);
+    return panel;
   }
   function socialRow(person) {
     const row=el('div','guest-links');
@@ -300,7 +335,7 @@
     }
     return controls;
   }
-  function details(s) {
+  function details(s,focusRating=false) {
     const body=el('div','dialog-copy'), intro=el('div','bio'), text=el('div');
     if (s.photo) intro.append(picture(s.photo,s.speaker));
     if (s.speaker) text.append(el('h3','',s.speaker));
@@ -312,11 +347,16 @@
     if (s.abstract) body.append(el('p','',s.abstract));
     if (dateInfo(s)) body.append(meta('calendar',dateInfo(s)));
     if (s.venue) body.append(meta('pin',s.venue));
-    appendRating(body,s);
+    const panel=appendRating(body,s,true);
     body.append(resLinks(s,'detail'));
     if(s.status==='past' && s.film) body.append(action('Play recording',()=>play(s),'play','btn'));
     if(register(s)) body.append(signup(s));
     openViewer(s.title || (s.speaker ? 'Speaker profile' : s.type),'detail',body);
+    if(focusRating && panel){
+      // Jump past long abstracts without scrolling the page behind the dialog.
+      panel.focus({preventScroll:true});
+      viewer.scrollTop=Math.max(0,panel.offsetTop-viewer.querySelector('.dialog-top').offsetHeight-16);
+    }
   }
   function play(s){
     const yt = s.film.kind==='youtube';
@@ -334,7 +374,7 @@
     box.append(el('strong','',[s.speaker,s.affiliation,dateInfo(s,false)].filter(Boolean).join(' · ')));
     if(s.abstract)box.append(el('p','',s.abstract));
     if (yt && location.protocol==='file:')box.append(el('p','','If playback is unavailable in this local preview, use “Watch on YouTube”.'));
-    appendRating(box,s);
+    appendRating(box,s,true);
     box.append(resLinks(s,'film'));
     openViewer(getTitle(s),'film',player,box);
   }
