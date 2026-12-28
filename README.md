@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="https://iejournalclub.github.io/"><img src="./logo-avatar.png?v=9" width="150" height="150" alt="IE Journal Club wave logo"></a>
+</p>
+
+<p align="center">
   <a href="https://iejournalclub.github.io/"><img src="./banner.png?v=8" width="100%" alt="IE Journal Club · Industrial Engineering Research"></a>
 </p>
 
@@ -52,4 +56,5 @@ Manage registration and the calendar separately. Keep attendee details, form res
 [DM Sans](./OFL-DMSans.txt) and [Fraunces](./OFL-Fraunces.txt) are distributed under the SIL Open Font License.
 
 </details>
+
 

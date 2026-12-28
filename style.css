@@ -389,3 +389,7 @@ dialog.film{max-width:min(94vw,970px)}
   .guest-social{width:2.2rem;height:2.48rem}
   .guest-social svg{width:1.22rem;height:1.22rem}
 }
+
+
+/* Approved IEJC wave identity: keep the complete mark inside every masthead. */
+.brand img{width:calc(var(--nav) - 8px);height:calc(var(--nav) - 8px);object-fit:contain}
