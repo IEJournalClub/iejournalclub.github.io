@@ -302,6 +302,10 @@ a.session-rating:is(:hover,:focus-visible) .rating-more{text-decoration:underlin
 
 /* Host */
 #about{padding-bottom:0}
+ /* Two adjoining paddings make up the gap. Leave About untouched without a session. */
+#sessions{padding-bottom:clamp(1.625rem,2.5vw,2.5rem)}
+#sessions+#about{padding-top:clamp(2rem,3.35vw,3.75rem)}
+@media(max-width:565px){#sessions{padding-bottom:1.325rem}}
 #host{padding-bottom:clamp(4rem,6.7vw,7.5rem)}
 .host-profile{display:flex;align-items:center;gap:clamp(1.6rem,3.3vw,3rem);position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.45rem,2.4vw,2.3rem);border:1px solid var(--line);border-radius:16px;background:linear-gradient(104deg,#fff 46%,#f0faf7)}
 .host-profile::after{content:"";position:absolute;inset:0 0 0 auto;width:38%;background:url(weave.svg) no-repeat center left / 132% auto;opacity:.5;mask-image:linear-gradient(to right,transparent,#000 64%);z-index:-1;pointer-events:none}
@@ -407,6 +411,17 @@ html[data-session] #sync-status{margin:0 auto;padding:1rem}
 .session-cover::after{content:'';position:absolute;inset:0 0 0 43%;background:url(weave.svg) center left/105% auto no-repeat;mask-image:linear-gradient(to right,transparent,black 72%);opacity:.58;pointer-events:none}
 .session-intro{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6%;padding-block:clamp(2rem,3.65vw,3.4rem)}
 .session-intro-text{min-width:0;max-width:53rem}
+.session-label,.session-language{display:flex;align-items:center;flex-wrap:wrap}
+.session-label{gap:.45rem 1.1rem}
+.session-language{gap:.42rem;max-width:100%;background:#eff9f7;color:var(--green);padding:.22rem .7rem;border:1px solid #c6e6df;border-radius:1.25rem;font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
+.session-language svg{width:1.13rem;height:1.13rem}
+.session-language strong::before{content:'·';margin-right:.42rem}
+.session-intro .session-language{background:#071e3db3;color:var(--mint);border-color:#91f4d678}
+.session-intro .session-language strong{color:white}
+.session-affiliation.long-role{max-width:39em;text-wrap:balance}
+.session-affiliation.long-role strong{display:block;margin-top:.15rem}
+.speaker .speaker-role{text-wrap:balance}
+@media(max-width:565px){.speaker .session-label{justify-content:center}.session-label{gap:.45rem .85rem}.session-language{font-size:.82rem}}
 .session-intro .type{color:var(--mint);font-size:.9rem;justify-content:flex-start}
 .session-intro h1{margin:1rem 0 1.6rem;text-wrap:balance}
 .speaker p:not(.type),.session-intro .speaker-name,.session-affiliation{font-family:var(--body-font);font-weight:400;line-height:1.53}
@@ -511,7 +526,7 @@ html[data-session] #sync-status{margin:0 auto;padding:1rem}
 @media(max-width:710px){
   .session-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem}
   .session-intro-text{display:contents}
-  .session-intro .type,.session-intro h1{grid-column:1/-1}
+  .session-intro .session-label,.session-intro .type,.session-intro h1{grid-column:1/-1}
   #session-page .session-intro h1{font-size:clamp(1.75rem,8.8vw,2.1rem);margin:0 0 .65rem}
   .session-intro>img{grid-row:3/5;grid-column:2;width:clamp(64px,18vw,100px);margin-right:.45rem;border-width:3px;outline-offset:4px}
   .session-affiliation{margin-top:-.75rem;font-size:.96rem}

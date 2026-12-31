@@ -289,6 +289,9 @@
       s.type=s.type||'Guest talk';
       const fields=profileFields(s.profile);
       s.education=educationRows(fields.education);
+      // Language belongs to the session, even when the speaker returns.
+      s.language=typeof fields.language==='string' && fields.language.length<=32 &&
+        !/[\r\n]/.test(fields.language) ? fields.language.trim() : '';
       s.social=profileLinks(fields);
       s.rating=sessionRating(fields.sessionRating);
       s.profile=s.social.profile||'';
@@ -422,14 +425,28 @@
     section.append(player,action(yt?'Watch on YouTube':'Open video',s.film.watch,'play'));
     return section;
   }
+  function sessionLabel(s){
+    const type=meta(types[s.type]||'mic',s.type,'type');
+    if(!s.language)return type;
+    const group=el('div','session-label');
+    const badge=el('span','session-language');
+    const lang=el('strong','',s.language);
+    lang.dir='auto';
+    badge.append(icon('website'),'Language',lang);
+    group.append(type,badge);
+    return group;
+  }
   function eventHeader(s){
     const cover=el('header','cover session-cover'), intro=el('div','wrap session-intro');
     const info=el('div','session-intro-text');
-    info.append(meta(types[s.type]||'mic',s.type,'type'),el('h1','',getTitle(s)));
+    info.append(sessionLabel(s),el('h1','',getTitle(s)));
     if(s.speaker) info.append(meta('person',s.speaker,'meta speaker-name'));
     if(s.role || s.affiliation){
       const line=el('p','session-affiliation',s.role);
-      if(s.role && s.affiliation)line.append(' · ');
+      if(s.role && s.affiliation){
+        if(s.role.length>54)line.classList.add('long-role');
+        else line.append(' · ');
+      }
       if(s.affiliation)line.append(el('strong','',s.affiliation));
       info.append(line);
     }
@@ -610,9 +627,9 @@
     function initials(){photo.replaceChildren(el('span','avatar',(s.speaker||'IE Club').split(' ').slice(0,2).map(n=>n[0]).join('')),el('i'))}
     if(s.photo){const img=picture(s.photo,s.speaker);img.onerror=initials;photo.append(img,el('i'))}else initials();
     const title=s.title||s.speaker;
-    info.append(meta(types[s.type]||'mic',s.type,'type'),cardTitle(s,title.length>25?'long':''));
+    info.append(sessionLabel(s),cardTitle(s,title.length>25?'long':''));
     if(s.title && s.speaker)info.append(el('p','',s.speaker));
-    if(s.role)info.append(el('p','',s.role));
+    if(s.role)info.append(el('p','speaker-role',s.role));
     if(s.affiliation){const a=el('p');a.append(el('strong','',s.affiliation));info.append(a)}
     info.append(resLinks(s));
     const when=dateInfo(s);
@@ -661,7 +678,7 @@
       visual.append(play);
     }else visual.append(icon('book'));
     const copy=el('div','card-text');
-    copy.append(el('p','type',[s.type,dateInfo(s,false)].filter(Boolean).join(' · ')),cardTitle(s));
+    copy.append(el('p','type',[s.type,s.language,dateInfo(s,false)].filter(Boolean).join(' · ')),cardTitle(s));
     copy.append(el('p','',[s.title && s.speaker,s.affiliation].filter(Boolean).join(' · ')));
     appendRating(copy,s);
     if(s.film)copy.append(action('Watch recording',s.film.watch,'play'));

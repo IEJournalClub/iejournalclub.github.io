@@ -12,7 +12,7 @@ window.IE_SESSIONS = `;
 const generated = /^(?:photo|poster)-s-[a-z0-9-]{8,46}-[1-9]\d{0,15}\.(?:jpg|png|webp)$/;
 const limits = {id:48,type:30,title:200,speaker:110,role:130,affiliation:130,venue:160,date:10,start:5,end:5,
   registration:1500,poster:0,abstract:20000,paper:42500,bio:2400,profile:12000,slides:1500,code:1500,video:1500,v:0,photo:0};
-const profileKeys = ['profile','scholar','linkedin','github','researchgate','x','orcid','education','sessionRating'];
+const profileKeys = ['profile','scholar','linkedin','github','researchgate','x','orcid','education','language','sessionRating'];
 const imageLimit = {photo:380000,poster:1250000};
 function check(ok, reason='Invalid public data') {
   if (!ok) throw new Error(reason);
@@ -66,6 +66,10 @@ function profile(value) {
   const data = JSON.parse(value);
   fields(data,profileKeys);
   for(const [key,val] of Object.entries(data)){
+    if(key==='language'){
+      check(text(val,32) && !/[\r\n]/.test(val),'Invalid session language');
+      continue;
+    }
     if(key==='education'){
       fields(val,['phd','msc','bsc']);
       for(const degree of Object.values(val)){
