@@ -7,6 +7,16 @@
 [hidden]{display:none!important}
 body,p,h1,h2,h3,figure{margin:0}
 ::selection{background:var(--mint);color:var(--deep)}
+@media not all and (forced-colors: active){
+  @supports not selector(::-webkit-scrollbar){
+    :root{scrollbar-width:thin;scrollbar-color:var(--green) var(--tint)}
+  }
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--tint)}
+  ::-webkit-scrollbar-thumb{background:var(--green);border:1px solid var(--tint);border-radius:999px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--ink)}
+  ::-webkit-scrollbar-thumb:active{background:var(--deep)}
+}
 button,input{font:inherit;color:inherit}
 button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
 a{text-decoration:none;color:inherit}
