@@ -1,0 +1,63 @@
+name: Sync public sessions
+on:
+  schedule:
+    - cron: '3-58/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-sessions.yml', '_snapshot.mjs']
+
+concurrency:
+  group: sync-public-sessions
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  refresh:
+    if: github.repository == 'IEJournalClub/iejournalclub.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Validate public feed and prepare assets
+        run: |
+          for attempt in 1 2 3; do
+            node _snapshot.mjs && exit 0
+            sleep 5
+          done
+          exit 1
+      - name: Publish a complete snapshot and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -A -- index.html sessions.js
+          git ls-files --modified --others --exclude-standard -z |
+            while IFS= read -r -d '' file; do
+              if [[ "$file" =~ ^(photo|poster)-s-[a-z0-9-]{8,46}-[1-9][0-9]{0,15}\.(jpg|png|webp)$ ]]; then
+                git add -A -- "$file"
+              else
+                echo "Unexpected file change" >&2
+                exit 1
+              fi
+            done
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Sync published sessions from Studio'
+            git push origin HEAD:main
+          else
+            # Recover an interrupted build request without republishing unchanged data.
+            [[ "$(git log -1 --format=%s)" == 'Sync published sessions from Studio' ]] || exit 0
+            status="$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '[.commit,.status]|join(" ")')"
+            if [[ "$status" == "$(git rev-parse HEAD) "* && "$status" != *" errored" ]]; then exit 0; fi
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
