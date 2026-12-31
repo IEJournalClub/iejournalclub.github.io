@@ -271,8 +271,16 @@ a.session-rating:is(:hover,:focus-visible) .rating-more{text-decoration:underlin
 .attend > p:not(.meta), .session-prose {
   text-align:justify;
   text-justify:inter-word;
-  hyphens:auto;
-  -webkit-hyphens:auto;
+  -webkit-hyphens:manual;
+  hyphens:manual;
+  overflow-wrap:anywhere;
+}
+@media (max-width:540px) {
+  .session-prose,.about-intro > p,.formats p {
+    -webkit-hyphens:auto;
+    hyphens:auto;
+    hyphenate-limit-chars:10 4 4;
+  }
 }
 @media (max-width:710px) {
   .lead, #first-film p:not(.eyebrow) {text-align-last:center}
@@ -409,6 +417,10 @@ html[data-session] #sync-status{margin:0 auto;padding:1rem}
 .jump-papers{display:none}
 .session-prose{white-space:pre-line;color:#344961;font-size:clamp(1.04rem,1.32vw,1.115rem);line-height:1.82;margin-top:1.25em;text-wrap:pretty}
 .session-prose+.session-prose{margin-top:1.45em}
+.session-reading .speaker-topics{margin:.8em 0 0;padding-inline-start:1.25em}
+.speaker-topics li{padding-inline-start:.32em}
+.speaker-topics li+li{margin-top:.55em}
+.speaker-topics li::marker{color:var(--green)}
 .session-materials{display:grid;gap:2.25rem;min-width:0;grid-template-columns:minmax(0,1fr)}
 .session-papers{scroll-margin-top:1.5rem}
 .paper-list{padding:0;margin:.42rem 0 0;list-style:none;counter-reset:paper}

@@ -433,6 +433,16 @@
     }
     section.append(heading);
     for(const paragraph of text.split(/\r?\n(?:[ \t]*\r?\n)+/)){
+      if(symbol==='person'){
+        const lines=paragraph.split(/\r?\n/);
+        if(lines.length>1 && lines.every(line=>/^\s*[-•]\s+\S/.test(line))){
+          const list=el('ul','session-prose speaker-topics');
+          list.dir='auto';
+          for(const line of lines)list.append(el('li','',line.replace(/^\s*[-•]\s+/,'')));
+          section.append(list);
+          continue;
+        }
+      }
       const p=el('p','session-prose',paragraph);
       p.dir='auto';
       section.append(p);
