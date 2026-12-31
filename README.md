@@ -47,8 +47,8 @@ Find announcements on [Telegram](https://t.me/IE_Jornal_Club) and dates in the [
 
 This repository powers [iejournalclub.github.io](https://iejournalclub.github.io/). GitHub Pages serves the root of `main` directly. Open [index.html](./index.html) locally to preview the site. No build step is required.
 
-1. **Add a session.** Edit [sessions.js](./sessions.js). Give each entry a unique, stable lowercase ID. Set its status to `upcoming` and use Tehran time. An empty list keeps the schedule section hidden.
-2. **Share the recording.** Change the status to `past` and add a public YouTube URL in `video`. Include links to the paper, slides and code when available. Put the most recent past session first.
+1. **Publish in Studio.** The public feed controls sessions, guest profiles and removals. The site derives upcoming, live and past status from Tehran time.
+2. **Keep the initial view current.** New visitors see the public snapshot in [sessions.js](./sessions.js) while Studio refreshes in the background. When updating this snapshot, include only published fields, match photo and poster filenames to the session ID and revision, and bump the script version in [index.html](./index.html). Returning visitors can also use the last successful public response.
 3. **Check the archive.** Preview the session card and test its links. [club.js](./club.js) renders the cards and [recording.js](./recording.js) handles video links.
 
 Manage registration and the calendar separately. Keep attendee details, form responses and private meeting links out of this public repository.
