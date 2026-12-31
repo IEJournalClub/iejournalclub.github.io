@@ -307,6 +307,13 @@
   }
   const types = {'Guest talk':'mic','Workshop':'code','Paper discussion':'book'};
   const meta = (ico,text,cls='meta')=>{const p=el('p',cls);p.append(icon(ico),el('span','',text));return p};
+  function venueLine(value,cls='meta'){
+    const url=web(value) || (/^http:\/\/class\d+\.cafetadris\.com\/p\d+$/i.test(value)?value:'');
+    if(!url)return meta('pin',value,cls);
+    const p=el('p',cls);
+    p.append(icon('pin'),action(value,url,null,'venue-link'));
+    return p;
+  }
   const getTitle = s => s.title || (s.speaker ? s.type+' with '+s.speaker : s.type);
   function dateInfo(s, time=true){
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return '';
@@ -425,7 +432,7 @@
     const strip=el('div','session-strip'), row=el('div','wrap session-time');
     row.append(meta('calendar',dateInfo(s,false)||'Date to be announced'));
     if(s.start)row.append(meta('clock',s.start+(s.end?'–'+s.end:'')+' (Tehran)'));
-    if(s.venue)row.append(meta('pin',s.venue));
+    if(s.venue)row.append(venueLine(s.venue));
     if(register(s))row.append(signup(s));
     else if(s.status==='live')row.append(el('strong','','In progress · Registration closed'));
     else if(s.status==='upcoming')row.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
@@ -560,7 +567,7 @@
     info.append(resLinks(s));
     const when=dateInfo(s);
     attend.append(meta('calendar',when||'Date to be announced','meta when'));
-    if(s.venue)attend.append(meta('pin',s.venue,'meta when'));
+    if(s.venue)attend.append(venueLine(s.venue,'meta when'));
     if(register(s)){
       attend.append(signup(s));
     } else if(s.status==='live') attend.append(el('p','','In progress · Registration closed'));
@@ -684,7 +691,9 @@
   // Render without a Google round trip. Even an empty live feed supersedes the build.
   const bundled=normalize(Array.isArray(window.IE_SESSIONS)?window.IE_SESSIONS:[],false);
   const assets=new Map(bundled.filter(s=>s.v>0).map(s=>[s.id,s]));
-  const cacheKey='iejc.public.v1';
+  // Never paint a feed from a previous website release over a newer snapshot.
+  const build=document.querySelector('script[src^="sessions.js?"]')?.getAttribute?.('src') || '';
+  const cacheKey='iejc.public.v2';
   let loaded=false, lastFetch=0, signature, revision=0;
   function publicFeed(data){
     if(data?.schema!==1 || !Array.isArray(data.sessions))throw Error('Invalid feed');
@@ -705,7 +714,7 @@
         for(const field of publicFields)if(typeof row[field]==='string')entry[field]=row[field];
         return entry;
       });
-      const json=JSON.stringify({schema:1,checked:Date.now(),updated:updated?new Date(updated).toISOString():'',sessions});
+      const json=JSON.stringify({schema:1,build,checked:Date.now(),updated:updated?new Date(updated).toISOString():'',sessions});
       if(json.length<=2500000)window.localStorage.setItem(cacheKey,json);
       else window.localStorage.removeItem(cacheKey);
     } catch {} // Storage is optional in private or quota-limited browsers.
@@ -714,7 +723,7 @@
     try {
       const data=JSON.parse(window.localStorage.getItem(cacheKey));
       const age=Date.now()-data?.checked;
-      if(age>=0 && age<86400000)return publicFeed(data);
+      if(data?.build===build && age>=0 && age<86400000)return publicFeed(data);
     } catch {}
   }
   function present(items){

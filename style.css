@@ -92,6 +92,8 @@ h2{font-size:clamp(2.15rem,3.2vw,2.95rem)}
 .attend{border-left:1px solid var(--line);padding-left:clamp(24px,3.15vw,45px)}
 .meta{gap:.65rem;line-height:1.5;align-items:flex-start;color:var(--ink);font-weight:bold}
 .meta svg{color:var(--green);margin-top:.14rem}
+.venue-link{color:var(--green);text-decoration:underline;text-decoration-color:#006f5e66;text-underline-offset:.23em;overflow-wrap:anywhere;min-width:0}
+.venue-link:is(:hover,:focus-visible){color:var(--ink);text-decoration-color:currentColor}
 .attend .when+.when{margin-top:.45rem}
 .attend .when{font-size:.98rem}
 .attend>p:not(.meta){margin:.6rem 0 0;color:var(--soft);max-width:25em;line-height:1.52}
