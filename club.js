@@ -56,22 +56,23 @@
     img.src = src;
     return img;
   }
-  const viewer = $('detail'), content = $('dialog-body');
-  function openViewer(title, kind, ...items) {
-    $('dialog-title').textContent = title;
-    viewer.className = kind;
-    content.replaceChildren(...items);
-    if (!viewer.open) viewer.showModal();
-    viewer.scrollTop = 0;
-    viewer.querySelector('button').focus({preventScroll:true});
+  const sessionId=document.documentElement.dataset.session;
+  const page=$('session-page');
+  const sessionURL=(id,hash='')=>'?session='+encodeURIComponent(id)+hash;
+  const legacyLink=()=>location.hash.match(/^#(session|poster)-([a-z0-9-]+)$/);
+  const legacyURL=match=>sessionURL(match[2],match[1]==='poster'?'#poster':'');
+  const standalone=sessionId!==undefined;
+  if(standalone) {
+    const legacy=legacyLink();
+    if(legacy && location.protocol!=='file:')history.replaceState(null,'',legacyURL(legacy));
+    document.title='Session · IE Journal Club';
+    // A link to a club section should leave this event, even on a local preview.
+    for(const a of document.querySelectorAll('#masthead a[href^="#"]')){
+      a.href=location.pathname+a.hash;
+      a.removeAttribute('aria-current');
+    }
+    page.before($('sync-status'));
   }
-  viewer.querySelector('.close').onclick = () => viewer.close();
-  viewer.addEventListener('close', () => content.replaceChildren());
-  viewer.onclick = e => {
-    if (e.target !== viewer) return;
-    const r = viewer.getBoundingClientRect();
-    if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) viewer.close();
-  };
   const next = el('div'), menu = $('menu'), nav = $('nav');
   menu.hidden = false;
   function setMenu(open) {menu.setAttribute('aria-expanded',String(open))}
@@ -132,12 +133,10 @@
     const score=s.rating.score.toFixed(1), responses=s.rating.count+' responses';
     const {criteria}=s.rating, title=criteria?'Session rating':'Session satisfaction';
     const link=criteria && !expanded;
-    const rating=el(link?'button':'div','session-rating'), label=el('span','rating-label'), value=el('span','rating-score');
+    const rating=link?action('',sessionURL(s.id,'#rating'),null,'session-rating'):el('div','session-rating');
+    const label=el('span','rating-label'), value=el('span','rating-score');
     let summary=title+': '+score+' out of 10 based on '+responses;
     if(link){
-      rating.type='button';
-      rating.setAttribute('aria-haspopup','dialog');
-      rating.addEventListener('click',()=>details(s,true));
       summary+='. View breakdown for '+getTitle(s);
     }else rating.setAttribute('role','img');
     rating.setAttribute('aria-label',summary);
@@ -147,6 +146,7 @@
     if(link)rating.append(el('span','rating-more','View breakdown →'));
     if(!criteria || !expanded){parent.append(rating);return}
     const panel=el('div','rating-panel'), list=el('ul','rating-breakdown');
+    panel.id='rating';
     panel.setAttribute('role','group');
     panel.setAttribute('aria-label','Session feedback');
     panel.tabIndex=-1;
@@ -189,20 +189,11 @@
     if(keys.length || guestKey(a.speaker)!==guestKey(s.speaker))return false;
     return !a.affiliation||!s.affiliation||guestKey(a.affiliation)===guestKey(s.affiliation);
   }
-  function guestDetails(person) {
-    if(person.talks.length===1)return details(person.talks[0]);
-    const body=el('div','dialog-copy guest-talks');
-    for(const talk of person.talks) {
-      const row=action(getTitle(talk),()=>details(talk),null,'guest-talk');
-      row.append(el('small','',dateInfo(talk,false)));
-      body.append(row);
-    }
-    openViewer(person.speaker,'detail',body);
-  }
   function guestCard(person){
     const card=el('article','guest-card');
-    const button=action('',()=>guestDetails(person),null,'guest-name');
-    button.setAttribute('aria-label',person.speaker+' · View '+(person.talks.length===1?'session':'sessions'));
+    const latest=person.talks[0];
+    const button=action('',sessionURL(latest.id),null,'guest-name');
+    button.setAttribute('aria-label',person.speaker+' · '+getTitle(latest));
     const photo=el('span','guest-photo');
     function initials(){
       const words=person.speaker.replace(/^(?:(?:prof(?:essor)?|dr)\.?\s+)+/i,'').trim().split(/\s+/);
@@ -217,6 +208,13 @@
     }else initials();
     const name=el('span','guest-label',person.speaker);
     name.dir='auto';button.append(photo,name);card.append(button);
+    if(person.talks.length>1){
+      for(const talk of person.talks) {
+        const row=action(getTitle(talk),sessionURL(talk.id),null,'guest-talk');
+        row.append(el('small','',dateInfo(talk,false)));
+        card.append(row);
+      }
+    }
     if(Object.keys(person.social).length)card.append(socialRow(person));
     return card;
   }
@@ -273,8 +271,8 @@
     return items;
   }
   const register=s=>s.status==='upcoming' && !(Date.now()>=s.begins) && s.registration;
-  function signup(s,outline=false) {
-    const link=action('Pre-register',s.registration,'check',outline?'btn outline':'btn');
+  function signup(s) {
+    const link=action('Free Registration',s.registration,'check','btn');
     link.classList.add('signup');
     link.dataset.session=s.id;
     link.addEventListener('click',e=>{ if(!register(s)){e.preventDefault();link.remove()} });
@@ -290,11 +288,21 @@
     const date=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Tehran'});
     return time && s.start ? date+' · '+s.start+(s.end?'–'+s.end:'')+' (Tehran)' : date;
   }
-  async function poster(s) {
-    const panel=el('div','poster-view'), status=el('p','poster-status','Loading poster…');
+  function cardTitle(s,cls=''){
+    const h=el('h3',cls);
+    h.append(action(s.title||s.speaker,sessionURL(s.id),null,'session-link'));
+    return h;
+  }
+  function resLinks(s) {
+    const controls=el('div','details-links');
+    controls.append(action('Session details',sessionURL(s.id),'person'));
+    if(s.poster)controls.append(action('View poster',sessionURL(s.id,'#poster'),'poster'));
+    return controls;
+  }
+  async function loadPoster(s,panel,full) {
+    const status=el('p','poster-status','Loading poster…');
     status.setAttribute('role','status');
-    panel.append(status);
-    openViewer('Session poster','poster',panel);
+    panel.replaceChildren(status);
     try {
       let src=s.poster;
       if(src===true) {
@@ -304,79 +312,139 @@
       if(!src) throw Error('Poster unavailable');
       const img=picture(src,'Session poster · '+getTitle(s));
       await img.decode();
-      if(!viewer.open || !panel.isConnected) return;
+      if(!panel.isConnected)return;
       s.poster=src;
       const controls=el('div','details-links');
-      const dl=action('Download poster',src,'poster','btn');
+      const dl=action('Download poster',src,'download',full?'btn':'link');
       const ext=src.match(/^data:image\/(jpeg|png|webp);/i)?.[1] || src.split('?')[0].match(/\.(png|jpe?g|webp|avif)$/i)?.[1] || 'jpg';
       dl.download=s.id+'-poster.'+(ext==='jpeg'?'jpg':ext);
       dl.removeAttribute('target');
-      controls.append(dl);
-      if(register(s)) controls.append(signup(s,true));
-      panel.replaceChildren(img,controls);
+      if(full){
+        controls.append(dl);
+        panel.replaceChildren(img,controls);
+      }else{
+        const url=sessionURL(s.id,'#poster');
+        const preview=action('',url,null,'poster-preview');
+        preview.append(img);
+        controls.append(action('View poster',url,'poster'),dl);
+        panel.replaceChildren(preview,controls);
+      }
     } catch {
-      if(!viewer.open || !panel.isConnected) return;
       status.textContent='Couldn’t load the poster.';
-      status.append(action('Retry',()=>poster(s)));
+      status.append(action('Retry',()=>loadPoster(s,panel,full)));
     }
   }
-  function resLinks(s, mode='talk') {
-    const controls=el('div','details-links');
-    if (mode!=='detail' && mode!=='film') {
-      const label=mode==='talk' && !s.title && !s.abstract && s.speaker ? 'Speaker profile' : 'Session details';
-      controls.append(action(label,()=>details(s),'person'));
-    }
-    if (s.poster && mode!=='film') controls.append(action('View poster',()=>poster(s),'poster'));
-    if (mode!=='talk' && mode!=='past') {
-      if(mode==='film' && Object.keys(s.social).length)controls.append(socialRow(s));
-      for(const [field,name,ico] of [['paper','Paper','book'],['slides','Slides','poster'],['code','Code','code']])
-        if(web(s[field])) controls.append(action(name,web(s[field]),ico));
-      if (mode==='film') controls.append(action(s.film.kind==='youtube'?'Watch on YouTube':'Open video',s.film.watch,'play'));
-    }
-    return controls;
+  function posterPage(s) {
+    const box=el('div','wrap poster-view'), bar=el('div','poster-bar'), panel=el('div');
+    const heading=el('h1','',getTitle(s));
+    const details=el('a','link','Session details →');
+    details.href=sessionURL(s.id);
+    bar.append(heading,details);
+    if(register(s))bar.append(signup(s));
+    box.append(bar,panel);
+    page.replaceChildren(box);
+    loadPoster(s,panel,true);
   }
-  function details(s,focusRating=false) {
-    const body=el('div','dialog-copy'), intro=el('div','bio'), text=el('div');
-    if (s.photo) intro.append(picture(s.photo,s.speaker));
-    if (s.speaker) text.append(el('h3','',s.speaker));
-    if (s.affiliation) text.append(el('strong','',s.affiliation));
-    intro.append(text);
-    if (s.speaker) body.append(intro);
-    if(Object.keys(s.social).length)body.append(socialRow(s));
-    if (s.bio||s.role) body.append(el('p','',s.bio||s.role));
-    if (s.abstract) body.append(el('p','',s.abstract));
-    if (dateInfo(s)) body.append(meta('calendar',dateInfo(s)));
-    if (s.venue) body.append(meta('pin',s.venue));
-    const panel=appendRating(body,s,true);
-    body.append(resLinks(s,'detail'));
-    if(s.status==='past' && s.film) body.append(action('Play recording',()=>play(s),'play','btn'));
-    if(register(s)) body.append(signup(s));
-    openViewer(s.title || (s.speaker ? 'Speaker profile' : s.type),'detail',body);
-    if(focusRating && panel){
-      // Jump past long abstracts without scrolling the page behind the dialog.
-      panel.focus({preventScroll:true});
-      viewer.scrollTop=Math.max(0,panel.offsetTop-viewer.querySelector('.dialog-top').offsetHeight-16);
-    }
-  }
-  function play(s){
-    const yt = s.film.kind==='youtube';
-    const player=el(yt?'iframe':'video');
+  function recording(s) {
+    const yt=s.film.kind==='youtube';
+    const section=el('section','recording'), player=el(yt?'iframe':'video');
     player.title=getTitle(s);
     if(yt){
-      player.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allow='encrypted-media; picture-in-picture; fullscreen';
       player.allowFullscreen=true;
+      player.loading='lazy';
       player.referrerPolicy='strict-origin-when-cross-origin';
+      const src=new URL(s.film.src);
+      src.searchParams.delete('autoplay');
+      player.src=src.href;
     }else{
-      player.controls=true; player.autoplay=true; player.playsInline=true;player.preload='metadata';
+      player.controls=true; player.playsInline=true;player.preload='metadata';
+      player.src=s.film.src;
     }
-    player.src=s.film.src;
-    const box=el('div','dialog-copy');
-    box.append(el('strong','',[s.speaker,s.affiliation,dateInfo(s,false)].filter(Boolean).join(' · ')));
-    if(s.abstract)box.append(el('p','',s.abstract));
-    if (yt && location.protocol==='file:')box.append(el('p','','If playback is unavailable in this local preview, use “Watch on YouTube”.'));
-    appendRating(box,s,true);
-    box.append(resLinks(s,'film'));
-    openViewer(getTitle(s),'film',player,box);
+    section.append(player,action(yt?'Watch on YouTube':'Open video',s.film.watch,'play'));
+    return section;
+  }
+  function eventHeader(s){
+    const cover=el('header','cover session-cover'), intro=el('div','wrap session-intro');
+    const info=el('div','session-intro-text');
+    info.append(meta(types[s.type]||'mic',s.type,'type'),el('h1','',getTitle(s)));
+    if(s.speaker) info.append(meta('person',s.speaker,'meta speaker-name'));
+    const affiliation=[s.role,s.affiliation].filter(Boolean).join(' · ');
+    if(affiliation)info.append(el('p','session-affiliation',affiliation));
+    if(Object.keys(s.social).length)info.append(socialRow(s));
+    intro.append(info);
+    if(s.photo){
+      const img=picture(s.photo,s.speaker);
+      img.onerror=()=>img.remove();
+      intro.append(img);
+    }
+    cover.append(intro);
+    return cover;
+  }
+  function eventSchedule(s){
+    const strip=el('div','session-strip'), row=el('div','wrap session-time');
+    row.append(meta('calendar',dateInfo(s,false)||'Date to be announced'));
+    if(s.start)row.append(meta('clock',s.start+(s.end?'–'+s.end:'')+' (Tehran)'));
+    if(s.venue)row.append(meta('pin',s.venue));
+    if(register(s))row.append(signup(s));
+    else if(s.status==='live')row.append(el('strong','','In progress · Registration closed'));
+    else if(s.status==='upcoming')row.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
+    strip.append(row);
+    return strip;
+  }
+  function eventBody(s){
+    const body=el('div','wrap session-body'), copy=el('div','session-copy');
+    if(s.status==='past' && s.film)copy.append(recording(s));
+    if(s.abstract)copy.append(el('h2','','Abstract'),el('p','session-prose',s.abstract));
+    const links=el('div','details-links');
+    for(const [field,name,ico] of [['paper','Paper','book'],['slides','Slides','poster'],['code','Code','code']]){
+      const url=web(s[field]);
+      if(url)links.append(action(name,url,ico));
+    }
+    if(links.childElementCount)copy.append(links);
+    if(s.bio)copy.append(el('h2','','About the speaker'),el('p','session-prose',s.bio));
+    appendRating(copy,s,true);
+    const permalink=el('a','session-url');
+    permalink.href=new URL(sessionURL(s.id),'https://iejournalclub.github.io/').href;
+    permalink.append(icon('website'),el('span','',permalink.href));
+    copy.append(permalink);
+    body.append(copy);
+    if(s.poster){
+      const poster=el('aside','session-poster');
+      body.append(poster);
+      loadPoster(s,poster,false);
+    }
+    return body;
+  }
+  let renderedSession, renderedStatus, showingPoster;
+  function renderEvent(){
+    const s=sessions.find(item=>item.id===sessionId);
+    const full=Boolean(s?.poster && (location.hash==='#poster'||location.hash.startsWith('#poster-')));
+    if(!s){
+      renderedSession=null;
+      const box=el('div','wrap page-status');
+      const home=el('a','link','Return to IE Journal Club');
+      home.href=location.pathname;
+      const title=notice.hidden?'Session not found':'Session unavailable';
+      document.title=title+' · IE Journal Club';
+      box.append(el('h1','',title),home);
+      page.replaceChildren(box);
+      return;
+    }
+    if(renderedSession===s && renderedStatus===s.status && showingPoster===full)return;
+    const firstVisit=!renderedSession;
+    renderedSession=s;
+    renderedStatus=s.status;
+    showingPoster=full;
+    document.title=(full?'Poster · ':'')+getTitle(s)+' · IE Journal Club';
+    if(full)posterPage(s);
+    else page.replaceChildren(eventHeader(s),eventSchedule(s),eventBody(s));
+    if(firstVisit && location.hash==='#rating')focusRating();
+  }
+  function focusRating(){
+    const panel=$('rating');
+    panel?.focus({preventScroll:true});
+    panel?.scrollIntoView({behavior:'instant'});
   }
   function renderTalk(s){
     const article=el('article','talk'), photo=el('div','portrait'), info=el('div','speaker'), attend=el('div','attend');
@@ -384,7 +452,7 @@
     function initials(){photo.replaceChildren(el('span','avatar',(s.speaker||'IE Club').split(' ').slice(0,2).map(n=>n[0]).join('')),el('i'))}
     if(s.photo){const img=picture(s.photo,s.speaker);img.onerror=initials;photo.append(img,el('i'))}else initials();
     const title=s.title||s.speaker;
-    info.append(meta(types[s.type]||'mic',s.type,'type'),el('h3', title.length>25?'long':'',title));
+    info.append(meta(types[s.type]||'mic',s.type,'type'),cardTitle(s,title.length>25?'long':''));
     if(s.title && s.speaker)info.append(el('p','',s.speaker));
     if(s.role)info.append(el('p','',s.role));
     if(s.affiliation){const a=el('p');a.append(el('strong','',s.affiliation));info.append(a)}
@@ -393,7 +461,6 @@
     attend.append(meta('calendar',when||'Date to be announced','meta when'));
     if(s.venue)attend.append(meta('pin',s.venue,'meta when'));
     if(register(s)){
-      attend.append(el('p','','Use the club’s form to register for this session.'));
       attend.append(signup(s));
     } else if(s.status==='live') attend.append(el('p','','In progress · Registration closed'));
     else attend.append(action('Get updates','https://t.me/IE_Jornal_Club','telegram','btn'));
@@ -407,9 +474,10 @@
   next.id='next';
   heading.append(title,el('i'));
   schedule.append(heading,next);
-  link.href='#sessions';
+  link.href=standalone?location.pathname+'#sessions':'#sessions';
   let anchors=[...nav.children];
   function markSection() {
+    if(standalone)return;
     const windowBottom = Math.round(window.scrollY + window.innerHeight);
     let at = 0;
     anchors.forEach((a,i)=>{ if($(a.hash.slice(1)).getBoundingClientRect().top<=Math.min(190,window.innerHeight/3))at=i; });
@@ -424,19 +492,22 @@
   function card(s) {
     const item=el('article','card');
     item.id='session-'+s.id;
-    const visual=action('',()=>s.film?play(s):details(s),null,'card-media');
-    visual.setAttribute('aria-label',(s.film?'Play recording · ':'Details · ')+getTitle(s));
+    const visual=el('div','card-media');
     if(s.film?.poster){
       const cover=picture(s.film.poster);
       cover.loading='lazy';cover.onerror=()=>cover.remove();visual.append(cover);
     }
-    visual.append(icon(s.film?'play':'book'));
+    if(s.film){
+      const play=action('',s.film.watch,'play','card-play');
+      play.setAttribute('aria-label','Watch recording · '+getTitle(s));
+      visual.append(play);
+    }else visual.append(icon('book'));
     const copy=el('div','card-text');
-    copy.append(el('p','type',[s.type,dateInfo(s,false)].filter(Boolean).join(' · ')),el('h3','',getTitle(s)));
+    copy.append(el('p','type',[s.type,dateInfo(s,false)].filter(Boolean).join(' · ')),cardTitle(s));
     copy.append(el('p','',[s.title && s.speaker,s.affiliation].filter(Boolean).join(' · ')));
     appendRating(copy,s);
-    if(s.film)copy.append(action('Watch recording',()=>play(s),'play'));
-    copy.append(resLinks(s,'past'));
+    if(s.film)copy.append(action('Watch recording',s.film.watch,'play'));
+    copy.append(resLinks(s));
     item.append(visual,copy);
     return item;
   }
@@ -475,9 +546,11 @@
       for(const time of [s.begins,s.ends]) if(time>now && time<nextBoundary) nextBoundary=time;
     }
     if(isFinite(nextBoundary)) boundaryTimer=setTimeout(render, Math.min(2147483647,nextBoundary-now+50));
-    // Remove expired links in a details or poster dialog that is already open.
-    for(const a of content.querySelectorAll('.signup')) {
-      if(!sessions.some(s=>s.id===a.dataset.session && register(s))) a.remove();
+    if(standalone){
+      if(sessions.some(s=>s.status!=='past'))nav.firstElementChild.after(link);
+      else link.remove();
+      renderEvent();
+      return;
     }
     const upcoming=sessions.filter(s=>s.status!=='past').sort((a,b)=>(a.begins||Infinity)-(b.begins||Infinity));
     const past=sessions.filter(s=>s.status==='past').sort((a,b)=>(b.begins||0)-(a.begins||0));
@@ -497,16 +570,14 @@
     markSection();
   }
   function followHash() {
-    const match=location.hash.match(/^#(session|poster)-([a-z0-9-]+)$/);
-    if(!match) {
-      if(location.hash==='#sessions') $('sessions')?.scrollIntoView();
+    const legacy=legacyLink();
+    if(legacy){location.replace(legacyURL(legacy));return}
+    if(standalone){
+      if(loaded && (location.hash==='#poster' || showingPoster))renderEvent();
+      if(location.hash==='#rating')focusRating();
       return;
     }
-    const s=sessions.find(item=>item.id===match[2]);
-    if(!s) return;
-    if(s.status==='past' && !$('session-'+s.id)) $('clear').click();
-    $('session-'+s.id)?.scrollIntoView();
-    if(match[1]==='poster' && s.poster) poster(s);
+    if(location.hash==='#sessions') $('sessions')?.scrollIntoView();
   }
   const notice=$('sync-status'), retry=$('retry-sync');
   let loaded=false, lastFetch=0, revision;
@@ -530,14 +601,15 @@
     } finally {retry.disabled=false}
     loaded=true;
     render();
-    if(background===true)return;
+    if(standalone || background===true)return;
     if(['#guests','#founder','#recordings','#about','#contact'].includes(location.hash))$(location.hash.slice(1))?.scrollIntoView();
     else followHash();
   }
   retry.onclick=()=>sync();
   function refreshIfDue(){
-    if(!document.hidden && !viewer.open && Date.now()-lastFetch>=300000 &&
-       !document.activeElement?.closest?.('#filters, #guest-grid, #recordings, #sessions')) sync(true);
+    const video=page.querySelector('video');
+    if(!document.hidden && (!video || video.paused) && Date.now()-lastFetch>=300000 &&
+       !document.activeElement?.closest?.('#filters, #guest-grid, #recordings, #sessions, .recording')) sync(true);
   }
   window.setInterval?.(refreshIfDue,60000);
   document.addEventListener('visibilitychange',refreshIfDue);
