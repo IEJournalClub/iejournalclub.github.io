@@ -340,6 +340,15 @@
     const date=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Tehran'});
     return time && s.start ? date+' · '+s.start+(s.end?'–'+s.end:'')+' (Tehran)' : date;
   }
+  function speakerLine(s,withAffiliation=false){
+    const line=el('p');
+    if(s.title && s.speaker)line.append(el('strong','speaker-name',s.speaker));
+    if(withAffiliation && s.affiliation){
+      if(line.firstElementChild)line.append(' · ');
+      line.append(s.affiliation);
+    }
+    return line;
+  }
   function cardTitle(s,cls=''){
     const h=el('h3',cls);
     h.append(action(s.title||s.speaker,sessionURL(s.id),null,'session-link'));
@@ -620,7 +629,7 @@
     if(s.photo){const img=picture(s.photo,s.speaker);img.onerror=initials;photo.append(img,el('i'))}else initials();
     const title=s.title||s.speaker;
     info.append(sessionLabel(s),cardTitle(s,title.length>25?'long':''));
-    if(s.title && s.speaker)info.append(el('p','',s.speaker));
+    if(s.title && s.speaker)info.append(speakerLine(s));
     if(s.role)info.append(el('p','speaker-role',s.role));
     if(s.affiliation){const a=el('p');a.append(el('strong','',s.affiliation));info.append(a)}
     info.append(resLinks(s));
@@ -671,7 +680,7 @@
     }else visual.append(icon('book'));
     const copy=el('div','card-text');
     copy.append(el('p','type',[s.type,s.language,dateInfo(s,false)].filter(Boolean).join(' · ')),cardTitle(s));
-    copy.append(el('p','',[s.title && s.speaker,s.affiliation].filter(Boolean).join(' · ')));
+    if((s.title && s.speaker)||s.affiliation)copy.append(speakerLine(s,true));
     appendRating(copy,s);
     if(s.film)copy.append(action('Watch recording',s.film.watch,'play'));
     copy.append(resLinks(s));
