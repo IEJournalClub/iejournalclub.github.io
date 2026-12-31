@@ -32,6 +32,30 @@
     } catch {}
     return '';
   }
+  // The public feed carries either a single URL or a serialized list from Studio.
+  function paperLinks(value) {
+    if(!value)return [];
+    let rows=[{url:value}];
+    if(value.startsWith('[')){
+      try{rows=JSON.parse(value)}catch{return []}
+    }
+    const seen=new Set(), papers=[];
+    for(const row of rows){
+      const raw=row?.url;
+      if(typeof raw!=='string'||raw.length>1500||!/^https:\/\/[^\s<>"\\]+$/i.test(raw))continue;
+      const url=web(raw);
+      if(!url||seen.has(url))continue;
+      let decoded;
+      try{decoded=decodeURIComponent(url)}catch{continue}
+      if(/\b(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|webex\.com|script\.google\.com)\b|docs\.google\.com\/[^\s]*\/edit\b/i.test(decoded))continue;
+      seen.add(url);
+      const title=typeof row.title==='string'?row.title.trim():'';
+      const {hostname,pathname}=new URL(url);
+      const id=/^(?:www\.)?arxiv\.org$/.test(hostname) && pathname.match(/^\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?\/?$/)?.[1];
+      papers.push({url,title,source:id?'arXiv · '+id:hostname.replace(/^www\./,'')});
+    }
+    return papers;
+  }
   const feed='https://script.google.com/macros/s/AKfycbzkytKJeDvkJaAPqBjFIL_YNe3ZTWjflpPLMDGBZOkq1vxt5dQXrujMaRXTOBQL9mcN/exec';
   async function request(query='') {
     const controller=new AbortController();
@@ -252,6 +276,7 @@
       s.social=profileLinks(fields);
       s.rating=sessionRating(fields.sessionRating);
       s.profile=s.social.profile||'';
+      s.papers=paperLinks(s.paper);
       s.film=parseVideo(s.video);
       s.photo=remote?inlineImage(row.photo):imageURL(row.photo);
       s.poster=remote?row.poster===true:imageURL(row.poster);
@@ -392,17 +417,66 @@
     strip.append(row);
     return strip;
   }
+  function sectionTitle(label,symbol){
+    const title=el('h2','reading-title');
+    title.append(icon(symbol),label);
+    return title;
+  }
+  function prose(label,symbol,text,paperCount=0){
+    const section=el('section','session-reading'), heading=el('div','reading-head');
+    heading.append(sectionTitle(label,symbol));
+    if(paperCount){
+      const jump=el('a','jump-papers',paperCount===1?'Paper':paperCount+' papers');
+      jump.href='#papers';
+      jump.append(icon('down'));
+      heading.append(jump);
+    }
+    section.append(heading);
+    for(const paragraph of text.split(/\r?\n(?:[ \t]*\r?\n)+/)){
+      const p=el('p','session-prose',paragraph);
+      p.dir='auto';
+      section.append(p);
+    }
+    return section;
+  }
+  function paperList(papers){
+    const section=el('section','session-papers'), list=el('ol','paper-list');
+    section.id='papers';
+    section.tabIndex=-1;
+    const heading=sectionTitle(papers.length===1?'Related paper':'Related papers','book');
+    heading.id='papers-title';
+    section.setAttribute('aria-labelledby',heading.id);
+    for(const {url,title,source} of papers){
+      const item=el('li'), link=action('',url,null,'paper-link');
+      const name=el('strong','paper-title',title||source);
+      name.dir='auto';
+      if(title)link.append(el('span','paper-source',source));
+      link.append(name,icon('external'));
+      item.append(link);
+      list.append(item);
+    }
+    section.append(heading,list);
+    return section;
+  }
   function eventBody(s){
     const body=el('div','wrap session-body'), copy=el('div','session-copy');
+    const sidebar=el('aside','session-materials');
+    const simplePaper=s.papers.length===1&&!s.papers[0].title&&!s.papers[0].source.startsWith('arXiv · ');
+    const listed=!simplePaper&&s.papers.length;
     if(s.status==='past' && s.film)copy.append(recording(s));
-    if(s.abstract)copy.append(el('h2','','Abstract'),el('p','session-prose',s.abstract));
+    if(s.abstract)copy.append(prose('Abstract','abstract',s.abstract,listed));
     const links=el('div','details-links');
-    for(const [field,name,ico] of [['paper','Paper','book'],['slides','Slides','poster'],['code','Code','code']]){
+    if(simplePaper)links.append(action('Paper',s.papers[0].url,'book'));
+    for(const [field,name,ico] of [['slides','Slides','poster'],['code','Code','code']]){
       const url=web(s[field]);
       if(url)links.append(action(name,url,ico));
     }
     if(links.childElementCount)copy.append(links);
-    if(s.bio)copy.append(el('h2','','About the speaker'),el('p','session-prose',s.bio));
+    if(s.bio)copy.append(prose('About the speaker','person',s.bio));
+    if(listed){
+      const parent=s.abstract||s.bio||(s.status==='past'&&s.film)?sidebar:copy;
+      parent.append(paperList(s.papers));
+    }
     appendRating(copy,s,true);
     const permalink=el('a','session-url');
     permalink.href=new URL(sessionURL(s.id),'https://iejournalclub.github.io/').href;
@@ -410,10 +484,11 @@
     copy.append(permalink);
     body.append(copy);
     if(s.poster){
-      const poster=el('aside','session-poster');
-      body.append(poster);
+      const poster=el('div','session-poster');
+      sidebar.append(poster);
       loadPoster(s,poster,false);
     }
+    if(sidebar.children.length)body.append(sidebar);
     return body;
   }
   let renderedSession, renderedStatus, showingPoster;
@@ -439,10 +514,11 @@
     document.title=(full?'Poster · ':'')+getTitle(s)+' · IE Journal Club';
     if(full)posterPage(s);
     else page.replaceChildren(eventHeader(s),eventSchedule(s),eventBody(s));
-    if(firstVisit && location.hash==='#rating')focusRating();
+    if(firstVisit)focusSection();
   }
-  function focusRating(){
-    const panel=$('rating');
+  function focusSection(){
+    if(!['#rating','#papers'].includes(location.hash))return;
+    const panel=$(location.hash.slice(1));
     panel?.focus({preventScroll:true});
     panel?.scrollIntoView({behavior:'instant'});
   }
@@ -527,7 +603,7 @@
     function refresh(){
       const term=query.value.trim().toLowerCase();
       const matches=past.filter(s=>(filter==='All'||s.type===filter||(filter==='With video' && s.film))
-        &&[s.title,s.speaker,s.type,s.affiliation,s.abstract,dateInfo(s,false)].join(' ').toLowerCase().includes(term));
+        &&[s.title,s.speaker,s.type,s.affiliation,s.abstract,...s.papers.map(p=>p.title),dateInfo(s,false)].join(' ').toLowerCase().includes(term));
       $('results').replaceChildren(...matches.map(card));
       $('no-results').hidden=!!matches.length;
       for(const button of tags.children)button.setAttribute('aria-pressed',String(button.textContent===filter));
@@ -574,7 +650,7 @@
     if(legacy){location.replace(legacyURL(legacy));return}
     if(standalone){
       if(loaded && (location.hash==='#poster' || showingPoster))renderEvent();
-      if(location.hash==='#rating')focusRating();
+      focusSection();
       return;
     }
     if(location.hash==='#sessions') $('sessions')?.scrollIntoView();
