@@ -120,6 +120,20 @@
     if(!value.startsWith('{'))return {profile:value};
     try { return JSON.parse(value); } catch { return {}; }
   }
+  // Only these three public Studio fields belong in the speaker's academic history.
+  function educationRows(data) {
+    const rows=[];
+    for(const [key,label,symbol] of [['phd','PhD','graduation'],['msc','MSc','diploma'],['bsc','BSc','campus']]){
+      const value=data?.[key];
+      if(typeof value!=='string'||value.length>180||!value.trim()||/[\r\n]/.test(value))continue;
+      const raw=value.trim();
+      // Studio accepts free text. Only split the common "subject, institution" format.
+      const parts=raw.match(/^([^,،|]+?)\s*[,،|]\s*(\S.*)$/u);
+      const subject=(parts?.[1]||raw).replace(/\bEng\.$/,'Engineering');
+      rows.push({label,symbol,subject,institution:parts?.[2]||''});
+    }
+    return rows;
+  }
   function profileLinks(source) {
     const links={};
     for(const [key,[,rule]] of Object.entries(guestSites)){
@@ -274,6 +288,7 @@
       ids.add(s.id);
       s.type=s.type||'Guest talk';
       const fields=profileFields(s.profile);
+      s.education=educationRows(fields.education);
       s.social=profileLinks(fields);
       s.rating=sessionRating(fields.sessionRating);
       s.profile=s.social.profile||'';
@@ -444,6 +459,29 @@
     title.append(icon(symbol),label);
     return title;
   }
+  function educationCard(rows){
+    const box=el('section','education'), list=el('ol','degree-list');
+    const heading=el('h2','reading-title','Education');
+    heading.id='education-title';
+    box.setAttribute('aria-labelledby',heading.id);
+    for(const {label,symbol,subject,institution} of rows){
+      const entry=el('li'), mark=el('span','degree-mark'), detail=el('div');
+      const name=el('strong','degree-title'), major=el('span','',subject);
+      major.dir='auto';
+      mark.append(icon(symbol));
+      name.append(el('span','degree-level',label),' ',major);
+      detail.append(name);
+      if(institution){
+        const school=el('span','degree-school',institution);
+        school.dir='auto';
+        detail.append(school);
+      }
+      entry.append(mark,detail);
+      list.append(entry);
+    }
+    box.append(heading,list);
+    return box;
+  }
   function prose(label,symbol,text,paperCount=0){
     const section=el('section','session-reading'), heading=el('div','reading-head');
     heading.append(sectionTitle(label,symbol));
@@ -454,20 +492,29 @@
       heading.append(jump);
     }
     section.append(heading);
-    for(const paragraph of text.split(/\r?\n(?:[ \t]*\r?\n)+/)){
+    const paragraphs=text.split(/\r?\n(?:[ \t]*\r?\n)+/);
+    let target=section;
+    for(const [index,paragraph] of paragraphs.entries()){
+      if(index===1 && symbol==='person' && text.length>480){
+        target=el('details','speaker-more');
+        const summary=el('summary');
+        summary.append(el('span','','Full biography'),icon('down'));
+        target.append(summary);
+        section.append(target);
+      }
       if(symbol==='person'){
         const lines=paragraph.split(/\r?\n/);
         if(lines.length>1 && lines.every(line=>/^\s*[-•]\s+\S/.test(line))){
           const list=el('ul','session-prose speaker-topics');
           list.dir='auto';
           for(const line of lines)list.append(el('li','',line.replace(/^\s*[-•]\s+/,'')));
-          section.append(list);
+          target.append(list);
           continue;
         }
       }
       const p=el('p','session-prose',paragraph);
       p.dir='auto';
-      section.append(p);
+      target.append(p);
     }
     return section;
   }
@@ -495,6 +542,13 @@
     const sidebar=el('aside','session-materials');
     const simplePaper=s.papers.length===1&&!s.papers[0].title&&!s.papers[0].source.startsWith('arXiv · ');
     const listed=!simplePaper&&s.papers.length;
+    // Keep the speaker and education together in reading order on small screens.
+    if(s.bio && s.education.length){
+      const intro=el('div','speaker-overview');
+      intro.append(prose('About the speaker','person',s.bio),educationCard(s.education));
+      body.append(intro);
+    }else if(s.bio)copy.append(prose('About the speaker','person',s.bio));
+    else if(s.education.length)copy.append(educationCard(s.education));
     if(s.status==='past' && s.film)copy.append(recording(s));
     if(s.abstract)copy.append(prose('Abstract','abstract',s.abstract,listed));
     const links=el('div','details-links');
@@ -504,11 +558,7 @@
       if(url)links.append(action(name,url,ico));
     }
     if(links.childElementCount)copy.append(links);
-    if(s.bio)copy.append(prose('About the speaker','person',s.bio));
-    if(listed){
-      const parent=s.abstract||s.bio||(s.status==='past'&&s.film)?sidebar:copy;
-      parent.append(paperList(s.papers));
-    }
+    if(listed)copy.append(paperList(s.papers));
     appendRating(copy,s,true);
     const permalink=el('a','session-url');
     permalink.href=new URL(sessionURL(s.id),'https://iejournalclub.github.io/').href;
