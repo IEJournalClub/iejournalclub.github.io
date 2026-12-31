@@ -53,7 +53,7 @@ This repository powers [iejournalclub.github.io](https://iejournalclub.github.io
 
 Manage registration and the calendar separately. Keep attendee details, form responses and private meeting links out of this public repository.
 
-[DM Sans](./OFL-DMSans.txt) and [Fraunces](./OFL-Fraunces.txt) are distributed under the SIL Open Font License.
+The site uses locally hosted [Nunito](./OFL-Nunito.txt). [DM Sans](./OFL-DMSans.txt) and [Fraunces](./OFL-Fraunces.txt) remain available for existing club materials. All three fonts use the SIL Open Font License.
 
 </details>
 
