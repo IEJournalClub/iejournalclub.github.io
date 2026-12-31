@@ -116,10 +116,8 @@ h2{font-size:clamp(2.15rem,3.2vw,2.95rem)}
 #first-film img{position:absolute;right:2.5%;width:47%;height:94%;object-fit:contain}
 #first-film .btn{margin-top:1.55rem}
 #about{padding-block:clamp(4rem,6.7vw,7.5rem)}
-.about-intro{display:grid;grid-template-columns:1fr 1.15fr;gap:7%;align-items:center}
-.about-intro h2{margin-top:.8rem}
-.about-intro>p{font-size:1.15rem;color:var(--soft)}
-.formats{margin-top:3rem;padding-top:2.5rem;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
+.about-intro{font-size:clamp(1.06rem,1.44vw,1.15rem);color:var(--soft);max-width:62em}
+.formats{margin-top:2.25rem;display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
 .formats svg{height:34px;width:34px;color:var(--green);stroke-width:1.45}
 .formats h3{font-size:clamp(1.5rem,2.01vw,1.87rem);margin:1.05rem 0 .65rem}
 .formats p{color:var(--soft);font-size:1.025rem}
@@ -209,8 +207,7 @@ a.session-rating:is(:hover,:focus-visible) .rating-more{text-decoration:underlin
   .attend{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:1.35rem 0 0;display:grid;grid-template-columns:1fr auto;column-gap:1rem;align-items:center}
   .attend>p:not(.meta){max-width:100%;margin-top:.25rem}
   .attend .btn{grid-column:2;grid-row:1/5;margin-top:0}
-  .about-intro{gap:1.6rem;grid-template-columns:1fr}
-  .formats{margin-top:2rem;padding-top:1.75rem;gap:3%}
+  .formats{margin-top:2rem;gap:3%}
   .footer-main{grid-template-columns:1fr 1fr;gap:2.5rem}
   .footer-main>div:first-child{grid-column:1/-1}
 }
@@ -281,7 +278,7 @@ a.session-rating:is(:hover,:focus-visible) .rating-more{text-decoration:underlin
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 
-.lead, .about-intro > p, .formats p, #first-film p:not(.eyebrow),
+.lead, .about-intro, .formats p, #first-film p:not(.eyebrow),
 .attend > p:not(.meta), .session-prose {
   text-align:justify;
   text-justify:inter-word;
@@ -290,7 +287,7 @@ a.session-rating:is(:hover,:focus-visible) .rating-more{text-decoration:underlin
   overflow-wrap:anywhere;
 }
 @media (max-width:540px) {
-  .session-prose,.about-intro > p,.formats p {
+  .session-prose,.about-intro,.formats p {
     -webkit-hyphens:auto;
     hyphens:auto;
     hyphenate-limit-chars:10 4 4;
@@ -448,13 +445,6 @@ html[data-session] #sync-status{margin:0 auto;padding:1rem}
 .session-copy:last-child{grid-column:1/-1;width:min(100%,47rem);margin-inline:auto}
 .speaker-overview+.session-copy:last-child{margin-inline:0}
 .session-copy,.speaker-overview>section{min-width:0}
-.speaker-more{margin-top:.95rem}
-.speaker-more summary{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;cursor:pointer;color:var(--green);list-style:none;font-weight:700;font-size:.96rem}
-.speaker-more summary::-webkit-details-marker{display:none}
-.speaker-more summary:hover span{text-decoration:underline;text-underline-offset:.24em}
-.speaker-more summary svg{width:1.05rem;height:1.05rem;transition:transform .2s}
-.speaker-more[open] summary svg{transform:rotate(180deg)}
-.speaker-more summary+.session-prose{margin-top:.5rem}
 /* One academic timeline. Degree labels and institutions stay selectable. */
 .education{padding:clamp(1.2rem,1.85vw,1.65rem);border:1px solid #c6e6df;border-radius:18px;background:linear-gradient(120deg,#f4fcfa,#eaf7f6);position:relative;isolation:isolate;overflow:hidden}
 .education::before{content:"";position:absolute;z-index:-1;inset:0 0 auto auto;width:55%;height:5.8rem;background:radial-gradient(circle,#26897855 1px,transparent 1.2px) 0 0/12px 12px;mask-image:radial-gradient(ellipse at top right,#000,transparent 72%)}
