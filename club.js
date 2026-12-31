@@ -685,6 +685,7 @@
       focusSection();
       return;
     }
+    if(location.hash==='#founder'){location.replace('#host');return}
     if(location.hash==='#sessions') $('sessions')?.scrollIntoView();
   }
   const notice=$('sync-status'), retry=$('retry-sync');
@@ -736,7 +737,7 @@
     loaded=true;
     render();
     if(standalone || !first)return;
-    if(['#guests','#founder','#recordings','#about','#contact'].includes(location.hash))$(location.hash.slice(1))?.scrollIntoView();
+    if(['#guests','#host','#recordings','#about','#contact'].includes(location.hash))$(location.hash.slice(1))?.scrollIntoView();
     else followHash();
   }
   async function sync(){
