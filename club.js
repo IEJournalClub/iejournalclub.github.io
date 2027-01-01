@@ -805,7 +805,7 @@
       document.removeEventListener('visibilitychange',count);
       void fetch('https://script.google.com/macros/s/AKfycbzTABaoDVNOyw_zrdDVQMbP6YMKA9ycGei7uClLyu6iDzC_sVuDvzxMZrreR9CHeu_i/exec',{
         method:'POST',body:key,mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',
-        cache:'no-store',redirect:'manual',keepalive:true
+        cache:'no-store',redirect:'follow',keepalive:true
       }).catch(()=>{});
     }
     document.addEventListener('visibilitychange',count);
