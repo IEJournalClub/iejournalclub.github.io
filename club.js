@@ -795,6 +795,28 @@
       if(data?.build===build && age>=0 && age<86400000)return publicFeed(data);
     } catch {}
   }
+  // Count one visible document, never a feed refresh, anchor change or timer.
+  // No account, URL, referrer, cookies, persistent identifier or form data.
+  function countVisiblePage(key) {
+    if (location.origin !== 'https://iejournalclub.github.io' || window.top !== window.self ||
+        (key !== 'home' && !/^s-[a-z0-9-]{8,46}$/.test(key))) return;
+    function count(){
+      if(document.visibilityState!=='visible')return;
+      document.removeEventListener('visibilitychange',count);
+      void fetch('https://script.google.com/macros/s/AKfycbzTABaoDVNOyw_zrdDVQMbP6YMKA9ycGei7uClLyu6iDzC_sVuDvzxMZrreR9CHeu_i/exec',{
+        method:'POST',body:key,mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',
+        cache:'no-store',redirect:'manual',keepalive:true
+      }).catch(()=>{});
+    }
+    document.addEventListener('visibilitychange',count);
+    count();
+  }
+  let viewBooked=false;
+  function countOnce(){
+    if(viewBooked||(standalone&&!renderedSession))return;
+    viewBooked=true;
+    countVisiblePage(standalone?sessionId:'home');
+  }
   function present(items){
     // Compare before render adds time-dependent status or resolves poster URLs.
     const key=JSON.stringify(items);
@@ -804,6 +826,7 @@
     sessions=items;
     loaded=true;
     render();
+    countOnce();
     if(standalone || !first)return;
     if(['#guests','#host','#recordings','#about','#contact'].includes(location.hash))$(location.hash.slice(1))?.scrollIntoView();
     else followHash();
